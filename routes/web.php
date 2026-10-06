@@ -20,3 +20,6 @@ Route::get('/', function () {
 Auth::routes();
 
 Route::get('/home', [App\Http\Controllers\HomeController::class, 'index'])->name('home');
+
+Route::get('/ai-assistant', [App\Http\Controllers\AiController::class, 'index'])->name('ai.index');
+Route::post('/ai-assistant/analyze', [App\Http\Controllers\AiController::class, 'analyze'])->name('ai.analyze');
