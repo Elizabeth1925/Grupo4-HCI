@@ -4,13 +4,16 @@
 
 @section('content')
 <div class="container">
-    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div class="page-intro-card d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3" style="border-left-color: #06B6D4;">
         <div>
-            <h1 class="h3 fw-bold mb-1" style="color: #193566;">Catálogos del Sistema</h1>
-            <p class="text-muted mb-0">Administra los catálogos base utilizados en las pruebas de usabilidad, sesiones y hallazgos.</p>
+            <span class="section-pill bg-cyan-soft mb-2"><i class="bi bi-sliders2" aria-hidden="true"></i>Configuración Base</span>
+            <h1 class="h3 fw-bold mb-1 page-title-hci">Catálogos del Sistema</h1>
+            <p class="text-muted small mb-0">
+                <strong>¿Qué haces aquí?</strong> Administras las opciones desplegables de toda la plataforma: los <strong>aplicativos y links</strong> a evaluar (ej. Sistema Original vs. Rediseño), métodos de prueba, escalas de severidad, prioridades y estados.
+            </p>
         </div>
         <a href="{{ route('pruebas.create') }}" class="btn btn-hci">
-            <i class="bi bi-journal-plus me-1"></i>Ir a Nueva Prueba
+            <i class="bi bi-journal-plus me-1" aria-hidden="true"></i>Ir a Nueva Prueba
         </a>
     </div>
 

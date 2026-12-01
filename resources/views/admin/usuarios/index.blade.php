@@ -4,13 +4,16 @@
 
 @section('content')
 <div class="container">
-    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div class="page-intro-card d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3" style="border-left-color: #4F46E5;">
         <div>
-            <h1 class="h3 fw-bold mb-1" style="color: #193566;">Administración de Usuarios y Roles</h1>
-            <p class="text-muted mb-0">Gestiona cuentas del equipo, asigna roles (`admin` / `evaluator`) y controla el acceso al sistema.</p>
+            <span class="section-pill mb-2"><i class="bi bi-shield-check" aria-hidden="true"></i>Solo Administradores</span>
+            <h1 class="h3 fw-bold mb-1 page-title-hci">Administración de Usuarios y Roles</h1>
+            <p class="text-muted small mb-0">
+                <strong>¿Qué haces aquí?</strong> Creas o editas cuentas de tu equipo de trabajo y asignas quién tiene rol <strong>Administrador</strong> (gestión total) o <strong>Evaluador</strong> (pruebas, evaluador IHC y backlog IA).
+            </p>
         </div>
         <a href="{{ route('admin.usuarios.create') }}" class="btn btn-hci">
-            <i class="bi bi-person-plus me-1"></i>Nuevo Usuario
+            <i class="bi bi-person-plus me-1" aria-hidden="true"></i>Nuevo Usuario
         </a>
     </div>
 

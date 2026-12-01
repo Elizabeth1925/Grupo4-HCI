@@ -4,13 +4,16 @@
 
 @section('content')
 <div class="container">
-    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div class="page-intro-card d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3" style="border-left-color: #10B981;">
         <div>
-            <h1 class="h3 fw-bold mb-1" style="color: #193566;">Sesiones de Evaluación</h1>
-            <p class="text-muted mb-0">Registra cada ejecución de tarea por participante y aplicativo, y enlaza su observación de usabilidad.</p>
+            <span class="section-pill bg-emerald-soft mb-2"><i class="bi bi-calendar-event" aria-hidden="true"></i>Paso 2 · Ejecución</span>
+            <h1 class="h3 fw-bold mb-1 page-title-hci">Sesiones de Evaluación</h1>
+            <p class="text-muted small mb-0">
+                <strong>¿Qué haces aquí?</strong> Emparejas un <strong>Participante + Tarea + Aplicativo</strong> (por ejemplo <em>P1 haciendo T1 en el Sistema Original</em>) para iniciar una prueba y pasar directo a capturar sus métricas en Observaciones.
+            </p>
         </div>
         <a href="{{ route('sesiones.create', request()->only('prueba_id')) }}" class="btn btn-hci">
-            <i class="bi bi-calendar-plus me-1"></i>Nueva Sesión
+            <i class="bi bi-calendar-plus me-1" aria-hidden="true"></i>Nueva Sesión
         </a>
     </div>
 

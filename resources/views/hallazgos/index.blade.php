@@ -4,13 +4,16 @@
 
 @section('content')
 <div class="container">
-    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div class="page-intro-card d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3" style="border-left-color: #F43F5E;">
         <div>
-            <h1 class="h3 fw-bold mb-1" style="color: #193566;">Hallazgos de Usabilidad</h1>
-            <p class="text-muted mb-0">Consolida problemas detectados, clasifica severidad y prioridad, y da seguimiento a su estado.</p>
+            <span class="section-pill bg-rose-soft mb-2"><i class="bi bi-bug" aria-hidden="true"></i>Paso 3 · Diagnóstico y Mejoras</span>
+            <h1 class="h3 fw-bold mb-1 page-title-hci">Hallazgos de Usabilidad</h1>
+            <p class="text-muted small mb-0">
+                <strong>¿Qué haces aquí?</strong> Documentas cada problema detectado en las pruebas o en el Evaluador IHC, indicas su severidad, prioridad, qué principio de clase infringió (Nielsen, Fitts, Norman, POUR...) y cómo debe solucionarse.
+            </p>
         </div>
         <a href="{{ route('hallazgos.create', request()->only('prueba_id')) }}" class="btn btn-hci">
-            <i class="bi bi-bug me-1"></i>Nuevo Hallazgo
+            <i class="bi bi-bug me-1" aria-hidden="true"></i>Nuevo Hallazgo
         </a>
     </div>
 

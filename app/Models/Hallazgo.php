@@ -16,11 +16,18 @@ class Hallazgo extends Model
         'severidad_id',
         'prioridad_id',
         'estado_id',
+        'criterio_ihc_id',
+        'impacto_accesibilidad',
         'problema',
         'evidencia',
         'frecuencia',
         'recomendacion',
     ];
+
+    public function criterioIhc()
+    {
+        return $this->belongsTo(CriterioIhc::class, 'criterio_ihc_id');
+    }
 
     public function prueba()
     {

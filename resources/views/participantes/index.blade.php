@@ -4,13 +4,16 @@
 
 @section('content')
 <div class="container">
-    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div class="page-intro-card d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3" style="border-left-color: #06B6D4;">
         <div>
-            <h1 class="h3 fw-bold mb-1" style="color: #193566;">Participantes de Pruebas</h1>
-            <p class="text-muted mb-0">Registra y consulta el perfil demográfico y de experiencia de los participantes por plan de prueba.</p>
+            <span class="section-pill bg-cyan-soft mb-2"><i class="bi bi-people" aria-hidden="true"></i>Paso 1 · Planificación</span>
+            <h1 class="h3 fw-bold mb-1 page-title-hci">Participantes de Pruebas</h1>
+            <p class="text-muted small mb-0">
+                <strong>¿Qué haces aquí?</strong> Registras a las personas que probarán la interfaz (código <em>P1, P2...</em>, perfil, edad y experiencia tecnológica) para medir después el porcentaje de éxito individual en la matriz.
+            </p>
         </div>
         <a href="{{ route('participantes.create', request()->only('prueba_id')) }}" class="btn btn-hci">
-            <i class="bi bi-person-plus me-1"></i>Nuevo Participante
+            <i class="bi bi-person-plus me-1" aria-hidden="true"></i>Nuevo Participante
         </a>
     </div>
 
