@@ -3,12 +3,15 @@
 namespace App\Http\Controllers;
 
 use App\Models\CatAplicativo;
+use App\Models\CatSeveridad;
 use App\Models\Hallazgo;
 use App\Models\Observacion;
 use App\Models\Participante;
 use App\Models\PruebaUsabilidad;
 use App\Models\Sesion;
 use App\Models\Tarea;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class HomeController extends Controller
 {
@@ -17,17 +20,42 @@ class HomeController extends Controller
         $this->middleware('auth');
     }
 
-    public function index()
+    public function index(Request $request)
     {
+        $pruebaId = $request->filled('prueba_id') ? (int) $request->query('prueba_id') : null;
+        $pruebasListado = PruebaUsabilidad::orderByDesc('id')->get(['id', 'nombre', 'producto']);
+
+        $obsQuery = Observacion::query();
+        $hallazgoQuery = Hallazgo::query();
+        $sesionQuery = Sesion::query();
+
+        if ($pruebaId) {
+            $obsQuery->whereHas('sesion', function ($q) use ($pruebaId) {
+                $q->where('prueba_id', $pruebaId);
+            });
+            $hallazgoQuery->where('prueba_id', $pruebaId);
+            $sesionQuery->where('prueba_id', $pruebaId);
+        }
+
+        $totalObservaciones = (clone $obsQuery)->count();
+        $tareasExitosas = (clone $obsQuery)->where('exito', '!=', 'No completó')->count();
+
         $stats = [
             'pruebas' => PruebaUsabilidad::count(),
-            'tareas' => Tarea::count(),
-            'participantes' => Participante::count(),
-            'sesiones' => Sesion::count(),
-            'observaciones' => Observacion::count(),
-            'hallazgos' => Hallazgo::count(),
+            'tareas' => $pruebaId ? Tarea::where('prueba_id', $pruebaId)->count() : Tarea::count(),
+            'participantes' => $pruebaId ? Participante::where('prueba_id', $pruebaId)->count() : Participante::count(),
+            'sesiones' => $sesionQuery->count(),
+            'observaciones' => $totalObservaciones,
+            'tareas_exitosas' => $tareasExitosas,
+            'tiempo_promedio' => round((float) (clone $obsQuery)->avg('tiempo_seg'), 1),
+            'total_errores' => (int) (clone $obsQuery)->sum('errores'),
+            'satisfaccion_promedio' => round((float) (clone $obsQuery)->avg('satisfaccion'), 2),
+            'hallazgos' => $hallazgoQuery->count(),
             'aplicativos' => CatAplicativo::count(),
         ];
+
+        $charts = $this->buildChartsData($pruebaId);
+        $matriz = $this->buildParticipantesMatriz($pruebaId);
 
         $pruebasRecientes = PruebaUsabilidad::with(['metodo', 'estado', 'user'])
             ->withCount(['tareas', 'participantes', 'sesiones', 'hallazgos'])
@@ -35,11 +63,181 @@ class HomeController extends Controller
             ->take(5)
             ->get();
 
-        $hallazgosRecientes = Hallazgo::with(['prueba', 'severidad', 'prioridad', 'estado'])
+        $hallazgosRecientes = (clone $hallazgoQuery)
+            ->with(['prueba', 'severidad', 'prioridad', 'estado'])
             ->latest()
             ->take(5)
             ->get();
 
-        return view('home', compact('stats', 'pruebasRecientes', 'hallazgosRecientes'));
+        return view('home', compact(
+            'stats',
+            'charts',
+            'matriz',
+            'pruebasListado',
+            'pruebaId',
+            'pruebasRecientes',
+            'hallazgosRecientes'
+        ));
+    }
+
+    protected function buildChartsData(?int $pruebaId): array
+    {
+        $palette = ['#2B5A96', '#D97706', '#0D9488', '#DC2626', '#6366F1', '#0284C7'];
+        $aplicativos = CatAplicativo::orderBy('id')->get();
+
+        // 1. Errores por Tarea y Aplicativo
+        $tareasQuery = Tarea::orderBy('codigo');
+        if ($pruebaId) {
+            $tareasQuery->where('prueba_id', $pruebaId);
+        }
+        $tareas = $tareasQuery->get();
+        $tareaLabels = $tareas->map(fn ($t) => $t->codigo)->values()->all();
+        $tareaIds = $tareas->pluck('id')->all();
+
+        $erroresDatasets = [];
+        foreach ($aplicativos as $idx => $app) {
+            $raw = DB::table('observaciones')
+                ->join('sesiones', 'observaciones.sesion_id', '=', 'sesiones.id')
+                ->where('sesiones.aplicativo_id', $app->id)
+                ->when($pruebaId, fn ($q) => $q->where('sesiones.prueba_id', $pruebaId))
+                ->groupBy('sesiones.tarea_id')
+                ->select('sesiones.tarea_id', DB::raw('SUM(observaciones.errores) as total_errores'))
+                ->pluck('total_errores', 'tarea_id')
+                ->all();
+
+            $values = [];
+            foreach ($tareaIds as $tid) {
+                $values[] = (int) ($raw[$tid] ?? 0);
+            }
+
+            $erroresDatasets[] = [
+                'label' => $app->nombre,
+                'data' => $values,
+                'backgroundColor' => $palette[$idx % count($palette)],
+            ];
+        }
+
+        // 2 & 3. Tasa de Éxito (%) y Tiempo Promedio (s) por Aplicativo
+        $appLabels = [];
+        $tasaExitoValues = [];
+        $tiempoPromedioValues = [];
+        $appColors = [];
+
+        foreach ($aplicativos as $idx => $app) {
+            $base = DB::table('observaciones')
+                ->join('sesiones', 'observaciones.sesion_id', '=', 'sesiones.id')
+                ->where('sesiones.aplicativo_id', $app->id)
+                ->when($pruebaId, fn ($q) => $q->where('sesiones.prueba_id', $pruebaId));
+
+            $total = (clone $base)->count();
+            $sinAyuda = (clone $base)->where('observaciones.exito', 'Sí, sin ayuda')->count();
+            $avgTime = (clone $base)->avg('observaciones.tiempo_seg');
+
+            $appLabels[] = $app->nombre;
+            $tasaExitoValues[] = $total > 0 ? round(($sinAyuda / $total) * 100, 1) : 0;
+            $tiempoPromedioValues[] = round((float) $avgTime, 1);
+            $appColors[] = $palette[$idx % count($palette)];
+        }
+
+        // 4. Hallazgos por Severidad
+        $severidades = CatSeveridad::orderBy('id')->get();
+        $hallazgosRaw = Hallazgo::query()
+            ->when($pruebaId, fn ($q) => $q->where('prueba_id', $pruebaId))
+            ->select('severidad_id', DB::raw('COUNT(*) as total'))
+            ->groupBy('severidad_id')
+            ->pluck('total', 'severidad_id')
+            ->all();
+
+        $sevLabels = [];
+        $sevValues = [];
+        $sevColors = [];
+        foreach ($severidades as $sev) {
+            $sevLabels[] = $sev->nombre;
+            $sevValues[] = (int) ($hallazgosRaw[$sev->id] ?? 0);
+            $sevColors[] = match ($sev->nombre) {
+                'Crítica' => '#991B1B',
+                'Alta' => '#DC2626',
+                'Media' => '#D97706',
+                default => '#64748B',
+            };
+        }
+
+        return [
+            'erroresPorTarea' => [
+                'labels' => $tareaLabels,
+                'datasets' => $erroresDatasets,
+            ],
+            'tasaExito' => [
+                'labels' => $appLabels,
+                'data' => $tasaExitoValues,
+                'colors' => $appColors,
+            ],
+            'tiempoPorAplicativo' => [
+                'labels' => $appLabels,
+                'data' => $tiempoPromedioValues,
+                'colors' => $appColors,
+            ],
+            'hallazgosPorSeveridad' => [
+                'labels' => $sevLabels,
+                'data' => $sevValues,
+                'colors' => $sevColors,
+            ],
+        ];
+    }
+
+    protected function buildParticipantesMatriz(?int $pruebaId): array
+    {
+        $targetPruebaId = $pruebaId ?? PruebaUsabilidad::latest('id')->value('id');
+        if (!$targetPruebaId) {
+            return ['prueba' => null, 'tareas' => collect(), 'participantes' => collect(), 'celdas' => [], 'porcentajes' => []];
+        }
+
+        $prueba = PruebaUsabilidad::find($targetPruebaId);
+        $tareas = Tarea::where('prueba_id', $targetPruebaId)->orderBy('codigo')->get();
+        $participantes = Participante::where('prueba_id', $targetPruebaId)->orderBy('codigo')->get();
+
+        $sesiones = Sesion::with(['observacion', 'aplicativo'])
+            ->where('prueba_id', $targetPruebaId)
+            ->get();
+
+        $celdas = [];
+        $conteos = [];
+
+        foreach ($sesiones as $sesion) {
+            if (!$sesion->observacion) {
+                continue;
+            }
+            $pId = $sesion->participante_id;
+            $tId = $sesion->tarea_id;
+
+            $celdas[$pId][$tId][] = [
+                'app' => $sesion->aplicativo->nombre ?? 'App',
+                'exito' => $sesion->observacion->exito,
+                'tiempo' => $sesion->observacion->tiempo_seg,
+                'errores' => $sesion->observacion->errores,
+            ];
+
+            if (!isset($conteos[$pId])) {
+                $conteos[$pId] = ['total' => 0, 'ok' => 0];
+            }
+            $conteos[$pId]['total']++;
+            if ($sesion->observacion->exito !== 'No completó') {
+                $conteos[$pId]['ok']++;
+            }
+        }
+
+        $porcentajes = [];
+        foreach ($participantes as $p) {
+            $c = $conteos[$p->id] ?? ['total' => 0, 'ok' => 0];
+            $porcentajes[$p->id] = $c['total'] > 0 ? round(($c['ok'] / $c['total']) * 100) : null;
+        }
+
+        return [
+            'prueba' => $prueba,
+            'tareas' => $tareas,
+            'participantes' => $participantes,
+            'celdas' => $celdas,
+            'porcentajes' => $porcentajes,
+        ];
     }
 }

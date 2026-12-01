@@ -158,6 +158,13 @@
                                     <i class="bi bi-stars me-1"></i>Asistente IA
                                 </a>
                             </li>
+                            @if (Auth::user()->isAdmin())
+                                <li class="nav-item">
+                                    <a class="nav-link {{ request()->routeIs('admin.*') ? 'active' : '' }}" href="{{ route('admin.usuarios.index') }}">
+                                        <i class="bi bi-shield-check me-1"></i>Administración
+                                    </a>
+                                </li>
+                            @endif
                         </ul>
                     @endauth
 
