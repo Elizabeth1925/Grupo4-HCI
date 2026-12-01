@@ -52,4 +52,19 @@ class User extends Authenticatable
     {
         return $this->role === 'evaluator';
     }
+
+    /**
+     * Check if the user has an admin role.
+     *
+     * @return bool
+     */
+    public function isAdmin()
+    {
+        return $this->role === 'admin';
+    }
+
+    public function pruebasUsabilidad()
+    {
+        return $this->hasMany(PruebaUsabilidad::class, 'user_id');
+    }
 }

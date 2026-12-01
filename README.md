@@ -23,7 +23,13 @@
    DB_USERNAME=root
    DB_PASSWORD=
    ```
-4. Ejecutar las migraciones con `php artisan migrate`.
+4. Ejecutar las migraciones y los seeders de catálogos/usuarios QA:
+   ```bash
+   php artisan migrate --seed
+   ```
+   Usuarios QA creados por el seeder (contraseña `password`):
+   - **Administrador:** `admin@uta.edu.ec`
+   - **Evaluador UX:** `evaluador@uta.edu.ec`
 
 ## Ejecución del proyecto
 Para levantar el servidor de desarrollo, ejecuta:
@@ -31,3 +37,9 @@ Para levantar el servidor de desarrollo, ejecuta:
 php artisan serve
 ```
 El proyecto estará disponible en `http://localhost:8000`.
+
+## Pruebas automatizadas
+Para validar migraciones, seeders, relaciones y el flujo del Sprint 3 (en SQLite en memoria):
+```bash
+php artisan test
+```
