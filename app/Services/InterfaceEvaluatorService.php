@@ -157,9 +157,68 @@ class InterfaceEvaluatorService
         ?PruebaUsabilidad $prueba = null,
         ?string $contextoUsuario = null,
         bool $generarPrototipo = true,
-        ?string $rawHtml = null
+        ?string $rawHtml = null,
+        array $pantallasInput = []
     ): array {
-        $technical = $this->inspector->inspect($url, $rawHtml);
+        $pantallasEvaluadas = [];
+        if (!empty($pantallasInput)) {
+            foreach (array_values($pantallasInput) as $idx => $p) {
+                $pUrl = !empty($p['url']) ? trim((string) $p['url']) : $url;
+                $pNombre = trim((string) ($p['nombre'] ?? '')) ?: ('Pantalla ' . ($idx + 1));
+                $pHtml = isset($p['html']) && trim((string) $p['html']) !== '' ? (string) $p['html'] : null;
+
+                $pTech = $pHtml !== null
+                    ? $this->inspector->inspect($pUrl, $pHtml)
+                    : [
+                        'url' => $pUrl,
+                        'reachable' => !empty($p['screenshot_file']),
+                        'source_mode' => !empty($p['screenshot_file']) ? 'captura_visual' : 'contexto',
+                        'is_spa_shell' => false,
+                        'title' => $pNombre,
+                        'lang' => 'es',
+                        'has_viewport' => true,
+                        'headings' => ['h1' => 1, 'h2' => 0, 'h3' => 0, 'total' => 1, 'h1_texts' => [$pNombre]],
+                        'landmarks' => ['header' => 0, 'nav' => 0, 'main' => 0, 'footer' => 0, 'aside' => 0, 'aria_roles' => 0],
+                        'has_skip_link' => false,
+                        'images' => ['total' => 0, 'without_alt' => 0],
+                        'forms' => ['forms_count' => 0, 'inputs_total' => 0, 'inputs_without_label' => 0, 'required_marked' => 0],
+                        'interactive' => ['buttons_total' => 0, 'buttons_without_name' => 0, 'links_total' => 0, 'links_empty' => 0, 'links_vague' => 0, 'positive_tabindex' => 0],
+                        'media' => ['videos' => 0, 'audios' => 0, 'tracks' => 0, 'iframes' => 0, 'canvas_or_svg' => 0],
+                        'navigation_items' => [],
+                        'text_excerpt' => (string) ($p['notas'] ?? ''),
+                        'auto_alerts' => [],
+                    ];
+
+                $pantallasEvaluadas[] = [
+                    'id' => 'pantalla-' . ($idx + 1),
+                    'nombre' => Str::limit($pNombre, 100),
+                    'url' => Str::limit($pUrl, 500),
+                    'screenshot_file' => $p['screenshot_file'] ?? null,
+                    'notas' => Str::limit((string) ($p['notas'] ?? ''), 600),
+                    'resumen_tecnico' => [
+                        'source_mode' => $pTech['source_mode'] ?? 'html_renderizado',
+                        'title' => $pTech['title'] ?? $pNombre,
+                        'lang' => $pTech['lang'] ?? null,
+                        'has_viewport' => (bool) ($pTech['has_viewport'] ?? false),
+                        'has_skip_link' => (bool) ($pTech['has_skip_link'] ?? false),
+                        'headings' => $pTech['headings'] ?? [],
+                        'landmarks' => $pTech['landmarks'] ?? [],
+                        'images' => $pTech['images'] ?? [],
+                        'forms' => $pTech['forms'] ?? [],
+                        'interactive' => $pTech['interactive'] ?? [],
+                        'media' => $pTech['media'] ?? [],
+                        'navigation_items' => $pTech['navigation_items'] ?? [],
+                        'auto_alerts' => $pTech['auto_alerts'] ?? [],
+                        'text_excerpt' => Str::limit((string) ($pTech['text_excerpt'] ?? ''), 450),
+                    ],
+                ];
+            }
+
+            $technical = $this->aggregateScreensTechnical($url, $titulo, $pantallasEvaluadas);
+        } else {
+            $technical = $this->inspector->inspect($url, $rawHtml);
+        }
+
         $marcos = MarcoIhc::with('criterios')->orderBy('orden')->get();
 
         // 1. Evaluar criterios (Gemini si hay API key, con respaldo determinista basado en DOM + Tareas)
@@ -224,7 +283,8 @@ class InterfaceEvaluatorService
                 $criteriosEvaluados,
                 $discapacidades,
                 $prueba,
-                $contextoUsuario
+                $contextoUsuario,
+                $pantallasEvaluadas
             );
             $prototipoHtml = $proto['html'];
             $prototipoJustificacion = $proto['justificacion'];
@@ -235,6 +295,7 @@ class InterfaceEvaluatorService
 
         return [
             'resumen_tecnico' => $technical,
+            'pantallas_capturadas' => $pantallasEvaluadas,
             'criterios' => $criteriosEvaluados,
             'matriz_resultados' => $scores['por_marco'],
             'puntaje_global' => $scores['global'],
@@ -246,6 +307,83 @@ class InterfaceEvaluatorService
             'prototipo_justificacion' => $prototipoJustificacion,
             'fuente_ia' => $fuente,
         ];
+    }
+
+    /**
+     * Consolida las métricas HTML/DOM de múltiples pantallas capturadas en un único resumen técnico.
+     */
+    protected function aggregateScreensTechnical(string $baseUrl, string $titulo, array $pantallas): array
+    {
+        $agg = [
+            'url' => $baseUrl,
+            'reachable' => true,
+            'source_mode' => 'multi_pantalla',
+            'screens_count' => count($pantallas),
+            'is_spa_shell' => false,
+            'spa_notice' => null,
+            'http_status' => 200,
+            'error' => null,
+            'title' => $titulo,
+            'lang' => null,
+            'has_viewport' => false,
+            'meta_description' => null,
+            'headings' => ['h1' => 0, 'h2' => 0, 'h3' => 0, 'total' => 0, 'h1_texts' => []],
+            'landmarks' => ['header' => 0, 'nav' => 0, 'main' => 0, 'footer' => 0, 'aside' => 0, 'aria_roles' => 0],
+            'has_skip_link' => false,
+            'images' => ['total' => 0, 'without_alt' => 0],
+            'forms' => ['forms_count' => 0, 'inputs_total' => 0, 'inputs_without_label' => 0, 'required_marked' => 0],
+            'interactive' => ['buttons_total' => 0, 'buttons_without_name' => 0, 'links_total' => 0, 'links_empty' => 0, 'links_vague' => 0, 'positive_tabindex' => 0],
+            'media' => ['videos' => 0, 'audios' => 0, 'tracks' => 0, 'iframes' => 0, 'canvas_or_svg' => 0],
+            'navigation_items' => [],
+            'text_excerpt' => '',
+            'auto_alerts' => [],
+        ];
+
+        $excerpts = [];
+        foreach ($pantallas as $p) {
+            $t = $p['resumen_tecnico'] ?? [];
+            if (!empty($t['lang']) && empty($agg['lang'])) {
+                $agg['lang'] = $t['lang'];
+            }
+            if (!empty($t['has_viewport'])) {
+                $agg['has_viewport'] = true;
+            }
+            if (!empty($t['has_skip_link'])) {
+                $agg['has_skip_link'] = true;
+            }
+            foreach (['h1', 'h2', 'h3', 'total'] as $k) {
+                $agg['headings'][$k] += (int) ($t['headings'][$k] ?? 0);
+            }
+            foreach (['header', 'nav', 'main', 'footer', 'aside', 'aria_roles'] as $k) {
+                $agg['landmarks'][$k] += (int) ($t['landmarks'][$k] ?? 0);
+            }
+            foreach (['total', 'without_alt'] as $k) {
+                $agg['images'][$k] += (int) ($t['images'][$k] ?? 0);
+            }
+            foreach (['forms_count', 'inputs_total', 'inputs_without_label', 'required_marked'] as $k) {
+                $agg['forms'][$k] += (int) ($t['forms'][$k] ?? 0);
+            }
+            foreach (['buttons_total', 'buttons_without_name', 'links_total', 'links_empty', 'links_vague', 'positive_tabindex'] as $k) {
+                $agg['interactive'][$k] += (int) ($t['interactive'][$k] ?? 0);
+            }
+            foreach (['videos', 'audios', 'tracks', 'iframes', 'canvas_or_svg'] as $k) {
+                $agg['media'][$k] += (int) ($t['media'][$k] ?? 0);
+            }
+            foreach (($t['navigation_items'] ?? []) as $nav) {
+                if (!in_array($nav, $agg['navigation_items'], true) && count($agg['navigation_items']) < 10) {
+                    $agg['navigation_items'][] = $nav;
+                }
+            }
+            foreach (($t['auto_alerts'] ?? []) as $al) {
+                $agg['auto_alerts'][] = "[{$p['nombre']}] {$al}";
+            }
+            if (!empty($t['text_excerpt'])) {
+                $excerpts[] = "{$p['nombre']}: " . Str::limit($t['text_excerpt'], 260);
+            }
+        }
+
+        $agg['text_excerpt'] = Str::limit(implode(' | ', $excerpts), 1200);
+        return $agg;
     }
 
     /**
@@ -277,7 +415,8 @@ class InterfaceEvaluatorService
             $criteriosRows,
             $evaluacion->evaluacion_discapacidades ?? [],
             $evaluacion->prueba,
-            trim(($evaluacion->contexto_usuario ?? '') . "\n" . ($instruccionesExtra ?? ''))
+            trim(($evaluacion->contexto_usuario ?? '') . "\n" . ($instruccionesExtra ?? '')),
+            $evaluacion->pantallas_capturadas ?? []
         );
 
         $evaluacion->update([
@@ -347,9 +486,15 @@ class InterfaceEvaluatorService
         array $criterios,
         array $discapacidades,
         ?PruebaUsabilidad $prueba,
-        ?string $contextoUsuario
+        ?string $contextoUsuario,
+        array $pantallas = []
     ): array {
         if ($this->gemini->hasValidKey()) {
+            $pantallasResumen = '';
+            if (!empty($pantallas)) {
+                $pantallasResumen = "\nPANTALLAS CAPTURADAS DEL SITIO (incluir pestañas o navegación entre ellas en el prototipo):\n"
+                    . collect($pantallas)->map(fn ($p) => "- {$p['nombre']} ({$p['url']}): " . ($p['notas'] ?: ($p['resumen_tecnico']['text_excerpt'] ?? '')))->implode("\n");
+            }
             $aiProto = $this->gemini->generateRedesignedInterface(
                 $titulo,
                 $url,
@@ -357,7 +502,7 @@ class InterfaceEvaluatorService
                 $criterios,
                 $discapacidades,
                 $prueba,
-                $contextoUsuario
+                trim(($contextoUsuario ?? '') . $pantallasResumen)
             );
             if ($aiProto && !empty($aiProto['html'])) {
                 return [
@@ -368,7 +513,7 @@ class InterfaceEvaluatorService
             }
         }
 
-        return $this->buildLocalInteractivePrototype($titulo, $url, $technical, $criterios, $discapacidades, $prueba, $contextoUsuario);
+        return $this->buildLocalInteractivePrototype($titulo, $url, $technical, $criterios, $discapacidades, $prueba, $contextoUsuario, $pantallas);
     }
 
     protected function buildDeterministicEvaluation(
@@ -927,12 +1072,15 @@ class InterfaceEvaluatorService
         array $criterios,
         array $discapacidades,
         ?PruebaUsabilidad $prueba,
-        ?string $contextoUsuario
+        ?string $contextoUsuario,
+        array $pantallas = []
     ): array {
         $siteTitle = !empty($technical['title']) ? $technical['title'] : $titulo;
-        $navItems = !empty($technical['navigation_items'])
-            ? array_slice($technical['navigation_items'], 0, 5)
-            : ['Inicio', 'Tareas Principales', 'Accesibilidad', 'Ayuda'];
+        $navItems = !empty($pantallas)
+            ? collect($pantallas)->pluck('nombre')->take(6)->values()->all()
+            : (!empty($technical['navigation_items'])
+                ? array_slice($technical['navigation_items'], 0, 5)
+                : ['Inicio', 'Tareas Principales', 'Accesibilidad', 'Ayuda']);
 
         $tareas = $prueba ? $prueba->tareas()->orderBy('codigo')->get() : collect();
         $mejorasTop = collect($criterios)
@@ -951,6 +1099,61 @@ class InterfaceEvaluatorService
         ];
 
         $e = fn ($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
+
+        $screensSwitcherHtml = '';
+        if (!empty($pantallas)) {
+            $pills = '';
+            $panes = '';
+            foreach (array_values($pantallas) as $pIdx => $pan) {
+                $pId = $e($pan['id'] ?? ('pantalla-' . ($pIdx + 1)));
+                $pName = $e($pan['nombre'] ?? ('Pantalla ' . ($pIdx + 1)));
+                $pUrl = $e($pan['url'] ?? $url);
+                $pNotes = $e($pan['notas'] ?? '');
+                $pAlerts = $pan['resumen_tecnico']['auto_alerts'] ?? [];
+                $activeBtn = $pIdx === 0 ? 'btn-primary' : 'btn-outline-primary';
+                $hiddenPane = $pIdx === 0 ? '' : 'd-none';
+
+                $pills .= '<button type="button" class="btn ' . $activeBtn . ' btn-sm rounded-pill px-3 screen-switch-btn" data-screen="' . $pId . '" onclick="switchProtoScreen(\'' . $pId . '\')">' . ($pIdx + 1) . '. ' . $pName . '</button>';
+
+                $alertsHtml = '';
+                foreach (array_slice($pAlerts, 0, 4) as $al) {
+                    $alertsHtml .= '<li class="mb-1"><i class="bi bi-check-circle-fill text-success me-1" aria-hidden="true"></i>Corregido: ' . $e($al) . '</li>';
+                }
+                if ($alertsHtml === '') {
+                    $alertsHtml = '<li><i class="bi bi-check-circle-fill text-success me-1" aria-hidden="true"></i>Jerarquía visual limpia, contraste WCAG 2.1 AA, objetivos Fitts ≥ 46px y navegación 100% por teclado aplicados.</li>';
+                }
+
+                $panes .= '
+                <div class="proto-screen-pane ' . $hiddenPane . '" id="view-' . $pId . '">
+                    <div class="p-4 rounded-4 bg-white border shadow-sm">
+                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                            <div>
+                                <span class="badge text-bg-success mb-1">Pantalla Rediseñada ' . ($pIdx + 1) . ' de ' . count($pantallas) . '</span>
+                                <h3 class="h4 fw-bold mb-0">' . $pName . '</h3>
+                                <small class="text-muted">' . $pUrl . '</small>
+                            </div>
+                            <a href="#flujo-guiado" class="btn btn-primary btn-fitts btn-sm" onclick="selectTask(\'' . $pName . '\')">
+                                <i class="bi bi-play-fill me-1" aria-hidden="true"></i>Probar flujo accesible
+                            </a>
+                        </div>
+                        ' . ($pNotes ? '<p class="small text-secondary mb-3">' . $pNotes . '</p>' : '') . '
+                        <div class="p-3 rounded-3 bg-light border">
+                            <div class="small fw-bold text-primary mb-2">Mejoras IHC e Inclusión aplicadas en esta pantalla:</div>
+                            <ul class="small list-unstyled mb-0">' . $alertsHtml . '</ul>
+                        </div>
+                    </div>
+                </div>';
+            }
+
+            $screensSwitcherHtml = '
+            <section id="pantallas-redisenadas" class="mb-4" aria-label="Navegación entre pantallas rediseñadas">
+                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+                    <h2 class="h5 fw-bold mb-0"><i class="bi bi-window-stack text-primary me-2" aria-hidden="true"></i>Pantallas Evaluadas y Rediseñadas (' . count($pantallas) . ')</h2>
+                    <div class="d-flex flex-wrap gap-2" role="tablist">' . $pills . '</div>
+                </div>
+                ' . $panes . '
+            </section>';
+        }
 
         $navHtml = '';
         foreach ($navItems as $idx => $item) {
@@ -1145,6 +1348,7 @@ class InterfaceEvaluatorService
             </div>
 
             <!-- Hero enfocado en la tarea y claridad -->
+            {$screensSwitcherHtml}
             <section id="seccion-1" class="p-4 p-md-5 rounded-4 text-white mb-4 shadow-sm" style="background: linear-gradient(135deg, #1E3A8A 0%, #2563EB 60%, #0284C7 100%);">
                 <div class="row align-items-center g-4">
                     <div class="col-lg-8">
@@ -1317,6 +1521,21 @@ class InterfaceEvaluatorService
             notify('¡Excelente! Tarea completada con éxito y sin errores. Confirmación enviada.');
             return false;
         }
+        function switchProtoScreen(screenId) {
+            document.querySelectorAll('.proto-screen-pane').forEach(p => p.classList.add('d-none'));
+            const target = document.getElementById('view-' + screenId);
+            if (target) target.classList.remove('d-none');
+            document.querySelectorAll('.screen-switch-btn').forEach(b => {
+                const active = b.dataset.screen === screenId;
+                b.classList.toggle('btn-primary', active);
+                b.classList.toggle('btn-outline-primary', !active);
+            });
+        }
+        window.addEventListener('message', function (ev) {
+            if (ev.data && ev.data.type === 'switch-screen' && ev.data.screenId) {
+                switchProtoScreen(ev.data.screenId);
+            }
+        });
     </script>
 </body>
 </html>

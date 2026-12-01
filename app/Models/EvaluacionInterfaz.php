@@ -17,8 +17,10 @@ class EvaluacionInterfaz extends Model
         'aplicativo_id',
         'titulo',
         'url_evaluada',
+        'alcance_evaluacion',
         'contexto_usuario',
         'resumen_tecnico',
+        'pantallas_capturadas',
         'puntaje_global',
         'puntaje_accesibilidad',
         'evaluacion_discapacidades',
@@ -32,6 +34,7 @@ class EvaluacionInterfaz extends Model
 
     protected $casts = [
         'resumen_tecnico' => 'array',
+        'pantallas_capturadas' => 'array',
         'evaluacion_discapacidades' => 'array',
         'matriz_resultados' => 'array',
         'prototipo_justificacion' => 'array',

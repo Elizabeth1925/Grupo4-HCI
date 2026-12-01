@@ -87,6 +87,92 @@ class EvaluacionInterfazController extends Controller
         ));
     }
 
+    protected function saveScreenshotFromDataOrFile($uploadedFile, ?string $base64Data): ?string
+    {
+        $dir = storage_path('app/capturas');
+        if (!is_dir($dir)) {
+            @mkdir($dir, 0755, true);
+        }
+
+        if ($uploadedFile && $uploadedFile->isValid()) {
+            $ext = strtolower($uploadedFile->getClientOriginalExtension() ?: 'png');
+            if (!in_array($ext, ['png', 'jpg', 'jpeg', 'webp'], true)) {
+                return null;
+            }
+            $name = 'cap_' . Str::uuid() . '.' . $ext;
+            $uploadedFile->move($dir, $name);
+            return $name;
+        }
+
+        if (is_string($base64Data) && preg_match('/^data:image\/(png|jpeg|jpg|webp);base64,(.+)$/i', trim($base64Data), $m)) {
+            $ext = strtolower($m[1]) === 'jpeg' ? 'jpg' : strtolower($m[1]);
+            $binary = base64_decode($m[2], true);
+            if ($binary !== false && strlen($binary) <= 5 * 1024 * 1024) {
+                $name = 'cap_' . Str::uuid() . '.' . $ext;
+                file_put_contents($dir . DIRECTORY_SEPARATOR . $name, $binary);
+                return $name;
+            }
+        }
+
+        return null;
+    }
+
+    protected function extractPantallasInput(Request $request, string $fallbackUrl): array
+    {
+        $rawPantallas = $request->input('pantallas', []);
+        if (!is_array($rawPantallas)) {
+            return [];
+        }
+
+        $result = [];
+        foreach ($rawPantallas as $idx => $p) {
+            if (!is_array($p)) {
+                continue;
+            }
+            $nombre = trim((string) ($p['nombre'] ?? ''));
+            $pUrl = trim((string) ($p['url'] ?? '')) ?: $fallbackUrl;
+            $notas = trim((string) ($p['notas'] ?? ''));
+            $html = is_string($p['html'] ?? null) ? trim($p['html']) : '';
+
+            $htmlFile = $request->file("pantallas.{$idx}.html_file");
+            if ($html === '' && $htmlFile && $htmlFile->isValid()) {
+                $contents = @file_get_contents($htmlFile->getRealPath());
+                if (is_string($contents)) {
+                    $html = trim($contents);
+                }
+            }
+
+            $screenshotFile = $request->file("pantallas.{$idx}.screenshot_file");
+            $screenshotData = is_string($p['screenshot_data'] ?? null) ? $p['screenshot_data'] : null;
+            $savedScreenshot = $this->saveScreenshotFromDataOrFile($screenshotFile, $screenshotData);
+
+            if ($nombre === '' && $html === '' && !$savedScreenshot && $notas === '') {
+                continue;
+            }
+
+            $result[] = [
+                'nombre' => $nombre ?: ('Pantalla ' . (count($result) + 1)),
+                'url' => $pUrl,
+                'html' => $html !== '' ? mb_substr($html, 0, 1500000) : null,
+                'screenshot_file' => $savedScreenshot,
+                'notas' => $notas,
+            ];
+        }
+
+        return $result;
+    }
+
+    public function mostrarCaptura(string $filename)
+    {
+        $safe = basename($filename);
+        $path = storage_path('app/capturas/' . $safe);
+        if (!is_file($path)) {
+            abort(404);
+        }
+
+        return response()->file($path);
+    }
+
     protected function extractRawHtml(Request $request): ?string
     {
         if ($request->hasFile('html_archivo') && $request->file('html_archivo')->isValid()) {
@@ -136,6 +222,7 @@ class EvaluacionInterfazController extends Controller
 
         $validated = $request->validate([
             'modo_evaluacion' => ['nullable', 'string', 'in:rapido,estudio_completo'],
+            'alcance_evaluacion' => ['nullable', 'string', 'in:principales,todas'],
             'titulo' => ['required', 'string', 'min:3', 'max:180'],
             'url_evaluada' => ['required', 'url', 'max:500'],
             'producto' => ['nullable', 'string', 'max:150'],
@@ -146,6 +233,14 @@ class EvaluacionInterfazController extends Controller
             'html_renderizado' => ['nullable', 'string'],
             'html_archivo' => ['nullable', 'file', 'max:4096'],
             'generar_prototipo' => ['nullable', 'boolean'],
+            'pantallas' => ['nullable', 'array', 'max:12'],
+            'pantallas.*.nombre' => ['nullable', 'string', 'max:100'],
+            'pantallas.*.url' => ['nullable', 'string', 'max:500'],
+            'pantallas.*.html' => ['nullable', 'string'],
+            'pantallas.*.notas' => ['nullable', 'string', 'max:600'],
+            'pantallas.*.html_file' => ['nullable', 'file', 'max:4096'],
+            'pantallas.*.screenshot_file' => ['nullable', 'image', 'max:5120'],
+            'pantallas.*.screenshot_data' => ['nullable', 'string'],
             'tareas_sugeridas' => ['nullable', 'array'],
             'tareas_sugeridas.*.codigo' => ['nullable', 'string', 'max:20'],
             'tareas_sugeridas.*.nombre' => ['nullable', 'string', 'max:160'],
@@ -160,7 +255,9 @@ class EvaluacionInterfazController extends Controller
         ]);
 
         $modo = $validated['modo_evaluacion'] ?? 'rapido';
+        $alcance = $validated['alcance_evaluacion'] ?? 'principales';
         $rawHtml = $this->extractRawHtml($request);
+        $pantallasInput = $this->extractPantallasInput($request, $validated['url_evaluada']);
         $generarPrototipo = $request->has('generar_prototipo')
             ? $request->boolean('generar_prototipo')
             : true;
@@ -246,18 +343,21 @@ class EvaluacionInterfazController extends Controller
             $prueba,
             $validated['contexto_usuario'] ?? null,
             $generarPrototipo,
-            $rawHtml
+            $rawHtml,
+            $pantallasInput
         );
 
-        $evaluacion = DB::transaction(function () use ($validated, $result, $prueba, $aplicativoId) {
+        $evaluacion = DB::transaction(function () use ($validated, $result, $prueba, $aplicativoId, $alcance) {
             $eval = EvaluacionInterfaz::create([
                 'user_id' => Auth::id(),
                 'prueba_id' => $prueba ? $prueba->id : ($validated['prueba_id'] ?? null),
                 'aplicativo_id' => $aplicativoId,
                 'titulo' => $validated['titulo'],
                 'url_evaluada' => $validated['url_evaluada'],
+                'alcance_evaluacion' => $alcance,
                 'contexto_usuario' => $validated['contexto_usuario'] ?? null,
                 'resumen_tecnico' => $result['resumen_tecnico'],
+                'pantallas_capturadas' => $result['pantallas_capturadas'] ?? [],
                 'puntaje_global' => $result['puntaje_global'],
                 'puntaje_accesibilidad' => $result['puntaje_accesibilidad'],
                 'evaluacion_discapacidades' => $result['evaluacion_discapacidades'],

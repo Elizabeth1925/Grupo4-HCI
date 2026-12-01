@@ -562,7 +562,8 @@
                     </div>
                 </div>
                 <div class="card-body bg-light p-3">
-                    <!-- Vista Comparativa Lado a Lado: Antes (Sitio Original) vs Después (Propuesta IA) -->
+                    <!-- Vista Comparativa Lado a Lado: Antes (Sitio Original / Pantallas Capturadas) vs Después (Propuesta IA) -->
+                    @php $pantallasCap = $evaluacion->pantallas_capturadas ?? []; @endphp
                     <div id="compareSplitWrapper" class="row g-3">
                         <div id="beforeColumn" class="col-lg-5 d-none">
                             <div class="card h-100 border-danger-subtle shadow-sm">
@@ -573,31 +574,80 @@
                                     </a>
                                 </div>
                                 <div class="card-body p-3 d-flex flex-column gap-3">
-                                    <div class="border rounded-3 overflow-hidden bg-white position-relative">
-                                        <iframe id="originalSiteIframe" src="" title="Vista previa del sitio original"
-                                                sandbox="allow-same-origin allow-scripts"
-                                                style="width: 100%; height: 290px; border: 0; display: block;"></iframe>
-                                        <div class="px-2 py-1 bg-light border-top small text-muted" style="font-size: 0.72rem;">
-                                            <i class="bi bi-info-circle me-1" aria-hidden="true"></i>Si el sitio bloquea carga embebida por seguridad (<code>X-Frame-Options</code>), ábrelo con el botón superior.
-                                        </div>
-                                    </div>
-                                    <div>
-                                        <div class="small fw-bold text-danger text-uppercase mb-2">Problemas y brechas detectadas en el original:</div>
-                                        @php $origAlerts = $evaluacion->resumen_tecnico['auto_alerts'] ?? []; @endphp
-                                        @if (!empty($origAlerts))
-                                            <ul class="small ps-3 mb-2">
-                                                @foreach (array_slice($origAlerts, 0, 5) as $oa)
-                                                    <li class="mb-1">{{ $oa }}</li>
+                                    @if (!empty($pantallasCap))
+                                        <div>
+                                            <div class="small fw-bold text-muted mb-2">Cambiar pantalla capturada ({{ count($pantallasCap) }}):</div>
+                                            <div class="d-flex flex-wrap gap-1" id="beforeScreenPills">
+                                                @foreach ($pantallasCap as $pIdx => $pan)
+                                                    <button type="button"
+                                                            class="btn btn-sm {{ $pIdx === 0 ? 'btn-primary' : 'btn-outline-primary' }} py-1 px-2 before-screen-btn"
+                                                            data-index="{{ $pIdx }}"
+                                                            data-screen-id="{{ $pan['id'] ?? ('pantalla-' . ($pIdx + 1)) }}">
+                                                        {{ $pIdx + 1 }}. {{ \Illuminate\Support\Str::limit($pan['nombre'] ?? 'Pantalla', 22) }}
+                                                    </button>
                                                 @endforeach
-                                            </ul>
-                                        @endif
-                                        @foreach ($mejorasPrioritarias->take(4) as $mp)
-                                            <div class="small p-2 rounded-3 bg-light border mb-1">
-                                                <span class="badge text-bg-danger me-1">{{ $mp->criterio->codigo }}</span>
-                                                <strong>{{ $mp->criterio->nombre }}</strong> ({{ $mp->puntaje }}/4)
+                                            </div>
+                                        </div>
+
+                                        @foreach ($pantallasCap as $pIdx => $pan)
+                                            <div class="before-screen-panel {{ $pIdx === 0 ? '' : 'd-none' }}" data-index="{{ $pIdx }}">
+                                                <div class="small fw-bold mb-1">{{ $pan['nombre'] ?? ('Pantalla ' . ($pIdx + 1)) }}</div>
+                                                <div class="small text-muted text-break mb-2">{{ $pan['url'] ?? $evaluacion->url_evaluada }}</div>
+
+                                                @if (!empty($pan['screenshot_file']))
+                                                    <div class="border rounded-3 overflow-hidden bg-white mb-2 text-center">
+                                                        <img src="{{ route('evaluador.captura-imagen', $pan['screenshot_file']) }}"
+                                                             alt="Captura original de {{ $pan['nombre'] ?? 'pantalla' }}"
+                                                             class="img-fluid" style="max-height: 360px; object-fit: contain;">
+                                                    </div>
+                                                @else
+                                                    <div class="p-3 rounded-3 bg-light border small text-muted mb-2">
+                                                        <i class="bi bi-image me-1" aria-hidden="true"></i>Sin captura visual adjunta para esta pantalla (se auditó su HTML/DOM).
+                                                    </div>
+                                                @endif
+
+                                                @if (!empty($pan['notas']))
+                                                    <div class="small p-2 rounded bg-light border mb-2"><strong>Nota:</strong> {{ $pan['notas'] }}</div>
+                                                @endif
+
+                                                @php $pAlerts = $pan['resumen_tecnico']['auto_alerts'] ?? []; @endphp
+                                                @if (!empty($pAlerts))
+                                                    <div class="small fw-bold text-danger mb-1">Alertas en esta pantalla:</div>
+                                                    <ul class="small ps-3 mb-0">
+                                                        @foreach (array_slice($pAlerts, 0, 5) as $pa)
+                                                            <li class="mb-1">{{ $pa }}</li>
+                                                        @endforeach
+                                                    </ul>
+                                                @endif
                                             </div>
                                         @endforeach
-                                    </div>
+                                    @else
+                                        <div class="border rounded-3 overflow-hidden bg-white position-relative">
+                                            <iframe id="originalSiteIframe" src="" title="Vista previa del sitio original"
+                                                    sandbox="allow-same-origin allow-scripts"
+                                                    style="width: 100%; height: 290px; border: 0; display: block;"></iframe>
+                                            <div class="px-2 py-1 bg-light border-top small text-muted" style="font-size: 0.72rem;">
+                                                <i class="bi bi-info-circle me-1" aria-hidden="true"></i>Si el sitio bloquea carga embebida (<code>X-Frame-Options</code>), captura la imagen con <strong>Ctrl+V</strong> al crear la evaluación o ábrelo con el botón superior.
+                                            </div>
+                                        </div>
+                                        <div>
+                                            <div class="small fw-bold text-danger text-uppercase mb-2">Problemas y brechas detectadas en el original:</div>
+                                            @php $origAlerts = $evaluacion->resumen_tecnico['auto_alerts'] ?? []; @endphp
+                                            @if (!empty($origAlerts))
+                                                <ul class="small ps-3 mb-2">
+                                                    @foreach (array_slice($origAlerts, 0, 5) as $oa)
+                                                        <li class="mb-1">{{ $oa }}</li>
+                                                    @endforeach
+                                                </ul>
+                                            @endif
+                                            @foreach ($mejorasPrioritarias->take(4) as $mp)
+                                                <div class="small p-2 rounded-3 bg-light border mb-1">
+                                                    <span class="badge text-bg-danger me-1">{{ $mp->criterio->codigo }}</span>
+                                                    <strong>{{ $mp->criterio->nombre }}</strong> ({{ $mp->puntaje }}/4)
+                                                </div>
+                                            @endforeach
+                                        </div>
+                                    @endif
                                 </div>
                             </div>
                         </div>
@@ -679,7 +729,9 @@
                 <div class="card-header bg-white d-flex justify-content-between align-items-center">
                     <h2 class="h6 fw-bold mb-0"><i class="bi bi-code-square text-primary me-2" aria-hidden="true"></i>Inspección Automática del Enlace Evaluado</h2>
                     <span class="badge {{ !empty($tech['reachable']) ? 'text-bg-success' : 'text-bg-warning' }}">
-                        @if (($tech['source_mode'] ?? 'http') === 'html_renderizado')
+                        @if (($tech['source_mode'] ?? 'http') === 'multi_pantalla')
+                            Multi-Pantalla Capturada ({{ $tech['screens_count'] ?? count($evaluacion->pantallas_capturadas ?? []) }} pantallas)
+                        @elseif (($tech['source_mode'] ?? 'http') === 'html_renderizado')
                             HTML Renderizado / Pantalla Autenticada
                         @elseif (!empty($tech['is_spa_shell']))
                             Cascarón SPA Detectado (HTTP {{ $tech['http_status'] ?? 200 }})
@@ -748,6 +800,45 @@
                             @foreach ($tech['navigation_items'] as $navItem)
                                 <span class="badge text-bg-light border">{{ $navItem }}</span>
                             @endforeach
+                        </div>
+                    @endif
+                    @if (!empty($evaluacion->pantallas_capturadas))
+                        <h3 class="h6 fw-bold mb-2 mt-4">Desglose Técnico por Pantalla Capturada ({{ count($evaluacion->pantallas_capturadas) }})</h3>
+                        <div class="table-responsive">
+                            <table class="table table-bordered table-sm align-middle small mb-0">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Pantalla</th>
+                                        <th class="text-center">Captura Visual</th>
+                                        <th class="text-center">Img sin ALT</th>
+                                        <th class="text-center">Inputs sin Label</th>
+                                        <th class="text-center">Botones</th>
+                                        <th class="text-center">Alertas</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach ($evaluacion->pantallas_capturadas as $pc)
+                                        @php $pt = $pc['resumen_tecnico'] ?? []; @endphp
+                                        <tr>
+                                            <td>
+                                                <strong>{{ $pc['nombre'] ?? 'Pantalla' }}</strong>
+                                                <div class="text-muted text-break">{{ \Illuminate\Support\Str::limit($pc['url'] ?? '', 60) }}</div>
+                                            </td>
+                                            <td class="text-center">
+                                                @if (!empty($pc['screenshot_file']))
+                                                    <span class="badge bg-emerald-soft">Sí</span>
+                                                @else
+                                                    <span class="badge text-bg-light border">No</span>
+                                                @endif
+                                            </td>
+                                            <td class="text-center">{{ $pt['images']['without_alt'] ?? 0 }} / {{ $pt['images']['total'] ?? 0 }}</td>
+                                            <td class="text-center">{{ $pt['forms']['inputs_without_label'] ?? 0 }} / {{ $pt['forms']['inputs_total'] ?? 0 }}</td>
+                                            <td class="text-center">{{ $pt['interactive']['buttons_total'] ?? 0 }}</td>
+                                            <td class="text-center"><span class="badge text-bg-warning">{{ count($pt['auto_alerts'] ?? []) }}</span></td>
+                                        </tr>
+                                    @endforeach
+                                </tbody>
+                            </table>
                         </div>
                     @endif
                 </div>
@@ -835,6 +926,26 @@
             origIframe.src = originalUrl;
             originalLoaded = true;
         }
+    });
+
+    // Sincronizar selector de pantallas capturadas en Antes vs. Después con el prototipo IA
+    document.querySelectorAll('.before-screen-btn').forEach(btn => {
+        btn.addEventListener('click', function () {
+            const idx = this.dataset.index;
+            const screenId = this.dataset.screenId;
+
+            document.querySelectorAll('.before-screen-btn').forEach(b => {
+                const active = b.dataset.index === idx;
+                b.classList.toggle('btn-primary', active);
+                b.classList.toggle('btn-outline-primary', !active);
+            });
+            document.querySelectorAll('.before-screen-panel').forEach(p => {
+                p.classList.toggle('d-none', p.dataset.index !== idx);
+            });
+            if (iframe && iframe.contentWindow && screenId) {
+                iframe.contentWindow.postMessage({ type: 'switch-screen', screenId }, '*');
+            }
+        });
     });
 
     document.getElementById('btnCopyCode')?.addEventListener('click', function () {

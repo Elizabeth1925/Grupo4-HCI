@@ -276,4 +276,62 @@ class EvaluadorIntegralIhcTest extends TestCase
             ->assertOk()
             ->assertSee('HTML Renderizado / Pantalla Autenticada');
     }
+
+    public function test_evaluacion_multi_pantalla_con_capturas_visuales_y_comparador_antes_despues()
+    {
+        $user = User::factory()->create(['role' => 'evaluator']);
+        $this->actingAs($user);
+
+        // PNG 1x1 válido en base64 (simula captura pegada con Ctrl + V)
+        $tinyPng = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8/5+hHgAHggJ/PchI7wAAAABJRU5ErkJggg==';
+
+        $this->post(route('evaluador.store'), [
+            'modo_evaluacion' => 'rapido',
+            'alcance_evaluacion' => 'principales',
+            'url_evaluada' => 'https://autosolucion-mecanica-a8194d62bbbf.herokuapp.com/inicio',
+            'titulo' => 'Evaluación Multi-Pantalla IA AutoSolución',
+            'generar_prototipo' => 1,
+            'pantallas' => [
+                [
+                    'nombre' => 'Login AutoSolución',
+                    'url' => 'https://autosolucion-mecanica-a8194d62bbbf.herokuapp.com/login',
+                    'screenshot_data' => $tinyPng,
+                    'html' => '<!doctype html><html lang="es"><head><title>Login</title></head><body><form><input type="email" name="email"><input type="password" name="pass"><button>Entrar</button></form></body></html>',
+                    'notas' => 'Pantalla inicial de acceso con correo de prueba.',
+                ],
+                [
+                    'nombre' => 'Inicio Diagnóstico',
+                    'url' => 'https://autosolucion-mecanica-a8194d62bbbf.herokuapp.com/inicio',
+                    'html' => '<!doctype html><html lang="es"><head><title>Inicio</title></head><body><main><h1>Panel Mecánico</h1><img src="/auto.png"><button>Nuevo Diagnóstico</button></main></body></html>',
+                    'notas' => 'Pantalla principal interna tras login.',
+                ],
+            ],
+        ])->assertRedirect();
+
+        $eval = EvaluacionInterfaz::latest('id')->firstOrFail();
+        $this->assertEquals('principales', $eval->alcance_evaluacion);
+        $this->assertEquals('multi_pantalla', $eval->resumen_tecnico['source_mode']);
+        $this->assertEquals(2, $eval->resumen_tecnico['screens_count']);
+        $this->assertCount(2, $eval->pantallas_capturadas);
+
+        $savedShot = $eval->pantallas_capturadas[0]['screenshot_file'];
+        $this->assertNotEmpty($savedShot);
+
+        // Verificar que la captura visual se sirve con HTTP 200
+        $this->get(route('evaluador.captura-imagen', $savedShot))->assertOk();
+
+        // Verificar prototipo multi-pantalla y vista de desglose
+        $this->assertStringContainsString('Login AutoSolución', $eval->prototipo_html);
+        $this->assertStringContainsString('Inicio Diagnóstico', $eval->prototipo_html);
+
+        $this->get(route('evaluador.show', $eval))
+            ->assertOk()
+            ->assertSee('Multi-Pantalla Capturada (2 pantallas)')
+            ->assertSee('Desglose Técnico por Pantalla Capturada (2)')
+            ->assertSee('Login AutoSolución')
+            ->assertSee('Inicio Diagnóstico');
+
+        // Limpiar imagen temporal de prueba
+        @unlink(storage_path('app/capturas/' . basename($savedShot)));
+    }
 }
