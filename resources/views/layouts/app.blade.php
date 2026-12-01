@@ -102,20 +102,51 @@
                                     <i class="bi bi-speedometer2 me-1"></i>Panel
                                 </a>
                             </li>
-                            <li class="nav-item">
-                                <a class="nav-link {{ request()->routeIs('pruebas.*') ? 'active' : '' }}" href="{{ route('pruebas.index') }}">
-                                    <i class="bi bi-journal-check me-1"></i>Pruebas
+                            <li class="nav-item dropdown">
+                                <a class="nav-link dropdown-toggle {{ request()->routeIs('pruebas.*', 'tareas.*', 'participantes.*') ? 'active' : '' }}"
+                                   href="#" id="navPlanificacion" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                    <i class="bi bi-journal-check me-1"></i>Planificación
                                 </a>
+                                <ul class="dropdown-menu" aria-labelledby="navPlanificacion">
+                                    <li>
+                                        <a class="dropdown-item {{ request()->routeIs('pruebas.*') ? 'active' : '' }}" href="{{ route('pruebas.index') }}">
+                                            <i class="bi bi-journal-check me-2"></i>Pruebas de Usabilidad
+                                        </a>
+                                    </li>
+                                    <li>
+                                        <a class="dropdown-item {{ request()->routeIs('tareas.*') ? 'active' : '' }}" href="{{ route('tareas.index') }}">
+                                            <i class="bi bi-list-task me-2"></i>Tareas y Guiones
+                                        </a>
+                                    </li>
+                                    <li>
+                                        <a class="dropdown-item {{ request()->routeIs('participantes.*') ? 'active' : '' }}" href="{{ route('participantes.index') }}">
+                                            <i class="bi bi-people me-2"></i>Participantes
+                                        </a>
+                                    </li>
+                                </ul>
                             </li>
-                            <li class="nav-item">
-                                <a class="nav-link {{ request()->routeIs('tareas.*') ? 'active' : '' }}" href="{{ route('tareas.index') }}">
-                                    <i class="bi bi-list-task me-1"></i>Tareas
+                            <li class="nav-item dropdown">
+                                <a class="nav-link dropdown-toggle {{ request()->routeIs('sesiones.*', 'observaciones.*', 'hallazgos.*') ? 'active' : '' }}"
+                                   href="#" id="navEjecucion" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                    <i class="bi bi-activity me-1"></i>Ejecución
                                 </a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link {{ request()->routeIs('participantes.*') ? 'active' : '' }}" href="{{ route('participantes.index') }}">
-                                    <i class="bi bi-people me-1"></i>Participantes
-                                </a>
+                                <ul class="dropdown-menu" aria-labelledby="navEjecucion">
+                                    <li>
+                                        <a class="dropdown-item {{ request()->routeIs('sesiones.*') ? 'active' : '' }}" href="{{ route('sesiones.index') }}">
+                                            <i class="bi bi-calendar-event me-2"></i>Sesiones
+                                        </a>
+                                    </li>
+                                    <li>
+                                        <a class="dropdown-item {{ request()->routeIs('observaciones.*') ? 'active' : '' }}" href="{{ route('observaciones.index') }}">
+                                            <i class="bi bi-clipboard2-data me-2"></i>Observaciones
+                                        </a>
+                                    </li>
+                                    <li>
+                                        <a class="dropdown-item {{ request()->routeIs('hallazgos.*') ? 'active' : '' }}" href="{{ route('hallazgos.index') }}">
+                                            <i class="bi bi-bug me-2"></i>Hallazgos
+                                        </a>
+                                    </li>
+                                </ul>
                             </li>
                             <li class="nav-item">
                                 <a class="nav-link {{ request()->routeIs('catalogos.*') ? 'active' : '' }}" href="{{ route('catalogos.index') }}">

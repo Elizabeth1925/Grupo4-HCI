@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\CatEstadoHallazgo;
 use App\Models\CatEstadoPrueba;
 use App\Models\CatMetodo;
 use App\Models\PruebaUsabilidad;
@@ -76,9 +77,20 @@ class PruebaUsabilidadController extends Controller
             'participantes' => function ($query) {
                 $query->orderBy('codigo');
             },
+            'sesiones' => function ($query) {
+                $query->with(['participante', 'tarea', 'aplicativo', 'observacion.severidad'])
+                    ->latest('fecha_sesion')
+                    ->latest('id');
+            },
+            'hallazgos' => function ($query) {
+                $query->with(['severidad', 'prioridad', 'estado'])->latest();
+            },
         ])->loadCount(['sesiones', 'hallazgos']);
 
-        return view('pruebas.show', compact('prueba'));
+        $estadosPrueba = CatEstadoPrueba::orderBy('id')->get();
+        $estadosHallazgo = CatEstadoHallazgo::orderBy('id')->get();
+
+        return view('pruebas.show', compact('prueba', 'estadosPrueba', 'estadosHallazgo'));
     }
 
     public function edit(PruebaUsabilidad $prueba)
@@ -97,6 +109,30 @@ class PruebaUsabilidadController extends Controller
         return redirect()
             ->route('pruebas.show', $prueba)
             ->with('success', 'Plan de prueba actualizado correctamente.');
+    }
+
+    public function cambiarEstado(Request $request, PruebaUsabilidad $prueba)
+    {
+        $validated = $request->validate([
+            'estado_id' => ['required', 'integer', 'exists:cat_estados_prueba,id'],
+        ]);
+
+        $prueba->update(['estado_id' => $validated['estado_id']]);
+        $nuevoEstado = CatEstadoPrueba::find($validated['estado_id'])->nombre ?? '';
+
+        return back()->with('success', 'Estado del plan actualizado a "' . $nuevoEstado . '".');
+    }
+
+    public function dependencias(PruebaUsabilidad $prueba)
+    {
+        return response()->json([
+            'participantes' => $prueba->participantes()
+                ->orderBy('codigo')
+                ->get(['id', 'codigo', 'perfil']),
+            'tareas' => $prueba->tareas()
+                ->orderBy('codigo')
+                ->get(['id', 'codigo', 'nombre']),
+        ]);
     }
 
     public function destroy(PruebaUsabilidad $prueba)
