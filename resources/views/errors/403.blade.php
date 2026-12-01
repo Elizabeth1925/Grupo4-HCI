@@ -9,7 +9,7 @@
             <div class="card shadow-sm border-danger text-center p-4">
                 <div class="card-body">
                     <i class="bi bi-shield-lock text-danger" style="font-size: 3.5rem;"></i>
-                    <h1 class="h3 fw-bold mt-3" style="color: #193566;">Acceso Restringido (403)</h1>
+                    <h1 class="h3 fw-bold mt-3 page-title-hci">Acceso Restringido (403)</h1>
                     <p class="text-muted mb-4">
                         {{ $exception->getMessage() ?: 'No cuentas con permisos suficientes para acceder a este módulo.' }}
                     </p>

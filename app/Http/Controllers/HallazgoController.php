@@ -6,6 +6,7 @@ use App\Models\CatEstadoHallazgo;
 use App\Models\CatPrioridad;
 use App\Models\CatSeveridad;
 use App\Models\Hallazgo;
+use App\Models\MarcoIhc;
 use App\Models\Observacion;
 use App\Models\PruebaUsabilidad;
 use Illuminate\Http\Request;
@@ -19,7 +20,7 @@ class HallazgoController extends Controller
 
     public function index(Request $request)
     {
-        $query = Hallazgo::with(['prueba', 'severidad', 'prioridad', 'estado']);
+        $query = Hallazgo::with(['prueba', 'severidad', 'prioridad', 'estado', 'criterioIhc.marco']);
 
         if ($request->filled('prueba_id')) {
             $query->where('prueba_id', $request->prueba_id);
@@ -61,6 +62,7 @@ class HallazgoController extends Controller
         $severidades = CatSeveridad::orderBy('id')->get();
         $prioridades = CatPrioridad::orderBy('id')->get();
         $estados = CatEstadoHallazgo::orderBy('id')->get();
+        $marcosIhc = MarcoIhc::with('criterios')->orderBy('orden')->get();
 
         $prefill = [
             'prueba_id' => $request->query('prueba_id'),
@@ -92,7 +94,7 @@ class HallazgoController extends Controller
             }
         }
 
-        return view('hallazgos.create', compact('pruebas', 'severidades', 'prioridades', 'estados', 'prefill'));
+        return view('hallazgos.create', compact('pruebas', 'severidades', 'prioridades', 'estados', 'marcosIhc', 'prefill'));
     }
 
     public function store(Request $request)
@@ -113,7 +115,7 @@ class HallazgoController extends Controller
 
     public function show(Hallazgo $hallazgo)
     {
-        $hallazgo->load(['prueba', 'severidad', 'prioridad', 'estado']);
+        $hallazgo->load(['prueba', 'severidad', 'prioridad', 'estado', 'criterioIhc.marco']);
         $estados = CatEstadoHallazgo::orderBy('id')->get();
 
         return view('hallazgos.show', compact('hallazgo', 'estados'));
@@ -125,8 +127,9 @@ class HallazgoController extends Controller
         $severidades = CatSeveridad::orderBy('id')->get();
         $prioridades = CatPrioridad::orderBy('id')->get();
         $estados = CatEstadoHallazgo::orderBy('id')->get();
+        $marcosIhc = MarcoIhc::with('criterios')->orderBy('orden')->get();
 
-        return view('hallazgos.edit', compact('hallazgo', 'pruebas', 'severidades', 'prioridades', 'estados'));
+        return view('hallazgos.edit', compact('hallazgo', 'pruebas', 'severidades', 'prioridades', 'estados', 'marcosIhc'));
     }
 
     public function update(Request $request, Hallazgo $hallazgo)
@@ -168,6 +171,8 @@ class HallazgoController extends Controller
             'severidad_id' => ['required', 'integer', 'exists:cat_severidades,id'],
             'prioridad_id' => ['required', 'integer', 'exists:cat_prioridades,id'],
             'estado_id' => ['required', 'integer', 'exists:cat_estados_hallazgo,id'],
+            'criterio_ihc_id' => ['nullable', 'integer', 'exists:criterios_ihc,id'],
+            'impacto_accesibilidad' => ['nullable', 'string', 'max:120'],
             'problema' => ['required', 'string', 'min:5'],
             'evidencia' => ['nullable', 'string'],
             'frecuencia' => ['nullable', 'string', 'max:20'],

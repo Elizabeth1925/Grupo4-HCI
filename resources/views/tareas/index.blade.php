@@ -4,13 +4,16 @@
 
 @section('content')
 <div class="container">
-    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div class="page-intro-card d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3" style="border-left-color: #7C3AED;">
         <div>
-            <h1 class="h3 fw-bold mb-1" style="color: #193566;">Tareas y Guiones de Evaluación</h1>
-            <p class="text-muted mb-0">Define los escenarios, métricas, criterios de éxito y guiones que leerá el moderador.</p>
+            <span class="section-pill bg-violet-soft mb-2"><i class="bi bi-list-task" aria-hidden="true"></i>Paso 1 · Planificación</span>
+            <h1 class="h3 fw-bold mb-1 page-title-hci">Tareas y Guiones de Evaluación</h1>
+            <p class="text-muted small mb-0">
+                <strong>¿Qué haces aquí?</strong> Redactas las actividades concretas que cada usuario deberá intentar en la interfaz (ej. <em>T1: Registrarse</em>, <em>T2: Buscar un trámite</em>), qué resultado esperas y el guion exacto que leerá el moderador.
+            </p>
         </div>
         <a href="{{ route('tareas.create', request()->only('prueba_id')) }}" class="btn btn-hci">
-            <i class="bi bi-plus-lg me-1"></i>Nueva Tarea
+            <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>Nueva Tarea
         </a>
     </div>
 

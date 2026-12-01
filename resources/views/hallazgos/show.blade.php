@@ -49,11 +49,21 @@
         </div>
         <div class="card-body">
             <div class="d-flex flex-wrap gap-2 mb-4">
-                <span class="badge {{ $sevClass }} fs-6">Severidad: {{ $sev }}</span>
-                <span class="badge text-bg-light border fs-6">Prioridad: {{ $hallazgo->prioridad->nombre ?? '-' }}</span>
-                <span class="badge text-bg-info fs-6">Estado: {{ $hallazgo->estado->nombre ?? '-' }}</span>
+                <span class="badge {{ $sevClass }}">Severidad: {{ $sev }}</span>
+                <span class="badge text-bg-light border">Prioridad: {{ $hallazgo->prioridad->nombre ?? '-' }}</span>
+                <span class="badge bg-cyan-soft">Estado: {{ $hallazgo->estado->nombre ?? '-' }}</span>
                 @if ($hallazgo->frecuencia)
-                    <span class="badge text-bg-secondary fs-6">Frecuencia: {{ $hallazgo->frecuencia }}</span>
+                    <span class="badge text-bg-secondary">Frecuencia: {{ $hallazgo->frecuencia }}</span>
+                @endif
+                @if ($hallazgo->criterioIhc)
+                    <span class="badge bg-indigo-soft">
+                        <i class="bi bi-compass me-1" aria-hidden="true"></i>{{ $hallazgo->criterioIhc->marco->nombre ?? 'IHC' }} · {{ $hallazgo->criterioIhc->codigo }}: {{ $hallazgo->criterioIhc->nombre }}
+                    </span>
+                @endif
+                @if ($hallazgo->impacto_accesibilidad)
+                    <span class="badge bg-violet-soft">
+                        <i class="bi bi-universal-access-circle me-1" aria-hidden="true"></i>Accesibilidad: {{ $hallazgo->impacto_accesibilidad }}
+                    </span>
                 @endif
             </div>
 
@@ -63,7 +73,7 @@
             </div>
 
             @if ($hallazgo->evidencia)
-                <div class="mb-4 p-3 rounded border" style="background-color: #F4F8FC;">
+                <div class="mb-4 p-3 rounded-3 border bg-indigo-soft bg-opacity-25">
                     <h2 class="h6 fw-bold text-uppercase text-muted">Evidencia / Soporte</h2>
                     <p class="mb-0">{{ $hallazgo->evidencia }}</p>
                 </div>

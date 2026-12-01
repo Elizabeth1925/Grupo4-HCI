@@ -4,19 +4,35 @@
 
 @section('content')
 <div class="container">
-    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div class="page-intro-card d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3" style="border-left-color: #7C3AED;">
         <div>
-            <h1 class="h3 fw-bold mb-1" style="color: #193566;">Asistente IA de Sprint Backlog & Análisis UX</h1>
-            <p class="text-muted mb-0">Consolida tus pruebas y hallazgos reales de la base de datos en un Sprint Backlog priorizado, guarda versiones y exporta a Markdown o PDF.</p>
+            <span class="section-pill bg-violet-soft mb-2"><i class="bi bi-stars" aria-hidden="true"></i>Paso 4 · Inteligencia Artificial SCRUM</span>
+            <h1 class="h3 fw-bold mb-1 page-title-hci">Asistente IA de Sprint Backlog & Análisis UX</h1>
+            <p class="text-muted small mb-0">
+                <strong>¿Qué haces aquí?</strong> Seleccionas un aplicativo y la IA lee tus pruebas y hallazgos de la base de datos para redactar automáticamente un <strong>Sprint Backlog SCRUM</strong> (Historias de Usuario + Story Points) editable y descargable en Markdown o PDF.
+            </p>
         </div>
-        <div class="d-flex gap-2">
-            <span class="badge {{ $geminiConfigured ? 'text-bg-success' : 'text-bg-secondary' }} p-2">
-                <i class="bi bi-cpu me-1"></i>Gemini API: {{ $geminiConfigured ? 'Activa' : 'Modo Local Determinista' }}
+        <div class="d-flex flex-wrap gap-2">
+            <span class="badge {{ $geminiConfigured ? 'bg-emerald-soft' : 'text-bg-light border text-dark' }} p-2">
+                <i class="bi bi-cpu me-1" aria-hidden="true"></i>Gemini API: {{ $geminiConfigured ? 'Activa' : 'Modo Local Determinista' }}
             </span>
-            <span class="badge {{ $mondayConfigured ? 'text-bg-primary' : 'text-bg-light border text-dark' }} p-2">
-                <i class="bi bi-kanban me-1"></i>Monday.com: {{ $mondayConfigured ? 'Conectado' : 'Sin configurar' }}
+            <span class="badge {{ $mondayConfigured ? 'bg-indigo-soft' : 'text-bg-light border text-dark' }} p-2">
+                <i class="bi bi-kanban me-1" aria-hidden="true"></i>Monday.com: {{ $mondayConfigured ? 'Conectado' : 'Sin configurar' }}
             </span>
         </div>
+    </div>
+
+    <div class="alert alert-primary border-0 shadow-sm rounded-4 d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+        <div class="d-flex align-items-center gap-3">
+            <div class="icon-pill bg-primary text-white"><i class="bi bi-magic" aria-hidden="true"></i></div>
+            <div>
+                <div class="fw-bold">¿Quieres evaluar un enlace web con los 8 métodos IHC y que la IA construya la interfaz mejorada?</div>
+                <div class="small text-muted">Usa el nuevo módulo <strong>Evaluador IHC + Prototipado IA</strong> para analizar una URL, revisar matrices (Nielsen, Fitts, Norman, POUR, Metáforas, Manipulación Directa), detectar requisitos para discapacidad y previsualizar el prototipo HTML generado.</div>
+            </div>
+        </div>
+        <a href="{{ route('evaluador.create') }}" class="btn btn-hci">
+            <i class="bi bi-window-sidebar me-1" aria-hidden="true"></i>Abrir Evaluador y Generador UI
+        </a>
     </div>
 
     <ul class="nav nav-tabs mb-4" id="aiTabs" role="tablist">
@@ -123,11 +139,11 @@
                         </div>
                         <div class="card-body">
                             <div class="mb-3">
-                                <label for="version_name" class="form-label small fw-semibold">Nombre de Versión (al guardar en historial)</label>
-                                <input type="text" id="version_name" class="form-control form-control-sm" placeholder="Ej. Sprint 5 - Versión Revisada">
+                                <label for="version_name" class="form-label">Nombre de Versión (al guardar en historial)</label>
+                                <input type="text" id="version_name" class="form-control" placeholder="Ej. Sprint 5 - Versión Revisada">
                             </div>
-                            <label for="backlogEditor" class="form-label small fw-semibold">Contenido Markdown (Editable)</label>
-                            <textarea id="backlogEditor" rows="15" class="form-control font-monospace small" placeholder="Selecciona un aplicativo y pulsa 'Generar Backlog Global con IA' o carga una versión del historial..."></textarea>
+                            <label for="backlogEditor" class="form-label">Contenido Markdown (Editable)</label>
+                            <textarea id="backlogEditor" rows="12" class="form-control font-monospace" style="font-size: 0.85rem; line-height: 1.55;" placeholder="Selecciona un aplicativo y pulsa 'Generar Backlog Global con IA' o carga una versión del historial..."></textarea>
                         </div>
                     </div>
 
