@@ -77,6 +77,39 @@
         .skip-link:focus {
             top: 0;
         }
+        /* Accesibilidad WCAG 2.1 AA: foco visible y objetivos táctiles */
+        a:focus-visible,
+        button:focus-visible,
+        input:focus-visible,
+        select:focus-visible,
+        textarea:focus-visible {
+            outline: 3px solid var(--hci-cobalt);
+            outline-offset: 2px;
+        }
+        .nav-tabs {
+            flex-wrap: nowrap;
+            overflow-x: auto;
+            overflow-y: hidden;
+            -webkit-overflow-scrolling: touch;
+        }
+        .nav-tabs .nav-link {
+            white-space: nowrap;
+        }
+        @media (max-width: 767.98px) {
+            .btn {
+                min-height: 38px;
+            }
+            .display-6 {
+                font-size: 1.65rem;
+            }
+            .table td, .table th {
+                font-size: 0.875rem;
+                padding: 0.5rem;
+            }
+            .navbar-hci .dropdown-menu {
+                background-color: rgba(255, 255, 255, 0.96);
+            }
+        }
     </style>
     @stack('styles')
 </head>

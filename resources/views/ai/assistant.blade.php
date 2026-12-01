@@ -243,6 +243,15 @@
         btnMonday.disabled = !hasContent || currentItems.length === 0 || !aplicativoSelect.value;
     }
 
+    function escapeHtml(str) {
+        return String(str ?? '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
     function renderStructuredItems(items) {
         currentItems = Array.isArray(items) ? items : [];
         itemsBody.innerHTML = '';
@@ -255,11 +264,11 @@
             const tr = document.createElement('tr');
             const priClass = item.priority === 'Critical' ? 'text-bg-danger' : (item.priority === 'High' ? 'text-bg-warning' : 'text-bg-secondary');
             tr.innerHTML = `
-                <td><span class="badge text-bg-light border">${item.type || 'Story'}</span></td>
-                <td class="fw-semibold small">${item.title || ''}</td>
-                <td class="small text-muted">${item.epic || '-'}</td>
-                <td><span class="badge ${priClass}">${item.priority || 'Medium'}</span></td>
-                <td class="text-center fw-bold">${item.story_points || 0}</td>
+                <td><span class="badge text-bg-light border">${escapeHtml(item.type || 'Story')}</span></td>
+                <td class="fw-semibold small">${escapeHtml(item.title || '')}</td>
+                <td class="small text-muted">${escapeHtml(item.epic || '-')}</td>
+                <td><span class="badge ${priClass}">${escapeHtml(item.priority || 'Medium')}</span></td>
+                <td class="text-center fw-bold">${escapeHtml(item.story_points || 0)}</td>
             `;
             itemsBody.appendChild(tr);
         });
@@ -412,27 +421,27 @@
                     body: JSON.stringify({ observations })
                 });
                 const data = await response.json();
-                let html = `<div class="alert alert-info"><strong>Resumen Ejecutivo:</strong> ${data.summary || ''}</div>`;
+                let html = `<div class="alert alert-info"><strong>Resumen Ejecutivo:</strong> ${escapeHtml(data.summary || '')}</div>`;
                 if (Array.isArray(data.findings)) {
                     data.findings.forEach(finding => {
                         const badgeClass = finding.severity === 'CRITICAL' ? 'text-bg-danger' : (finding.severity === 'MAJOR' ? 'text-bg-warning' : 'text-bg-secondary');
                         const criteria = (finding.suggestedUserStory && Array.isArray(finding.suggestedUserStory.acceptanceCriteria))
-                            ? finding.suggestedUserStory.acceptanceCriteria.map(c => `<li>${c}</li>`).join('')
+                            ? finding.suggestedUserStory.acceptanceCriteria.map(c => `<li>${escapeHtml(c)}</li>`).join('')
                             : '';
                         html += `
                         <div class="card mb-3 border shadow-sm">
                             <div class="card-body bg-light">
                                 <div class="d-flex justify-content-between">
-                                    <h6>${finding.category || 'Usabilidad'}</h6>
-                                    <span class="badge ${badgeClass}">${finding.severity || 'MAJOR'}</span>
+                                    <h6>${escapeHtml(finding.category || 'Usabilidad')}</h6>
+                                    <span class="badge ${badgeClass}">${escapeHtml(finding.severity || 'MAJOR')}</span>
                                 </div>
-                                <p class="mb-1 small text-muted"><strong>Heurística:</strong> ${finding.heuristic || '-'}</p>
-                                <p class="mb-3">${finding.description || ''}</p>
+                                <p class="mb-1 small text-muted"><strong>Heurística:</strong> ${escapeHtml(finding.heuristic || '-')}</p>
+                                <p class="mb-3">${escapeHtml(finding.description || '')}</p>
                                 <div class="bg-white p-3 border rounded">
                                     <strong>Historia de Usuario Sugerida:</strong><br>
-                                    <em>Como</em> ${finding.suggestedUserStory?.asA || ''},<br>
-                                    <em>quiero</em> ${finding.suggestedUserStory?.iWant || ''},<br>
-                                    <em>para</em> ${finding.suggestedUserStory?.soThat || ''}.
+                                    <em>Como</em> ${escapeHtml(finding.suggestedUserStory?.asA || '')},<br>
+                                    <em>quiero</em> ${escapeHtml(finding.suggestedUserStory?.iWant || '')},<br>
+                                    <em>para</em> ${escapeHtml(finding.suggestedUserStory?.soThat || '')}.
                                     <ul class="mt-2 mb-0">${criteria}</ul>
                                 </div>
                             </div>
@@ -441,7 +450,7 @@
                 }
                 container.innerHTML = html;
             } catch (error) {
-                container.innerHTML = `<div class="alert alert-danger">Error al conectar con el servidor de IA: ${error.message}</div>`;
+                container.innerHTML = `<div class="alert alert-danger">Error al conectar con el servidor de IA: ${escapeHtml(error.message)}</div>`;
             } finally {
                 btn.disabled = false;
                 loadSpin.classList.add('d-none');
