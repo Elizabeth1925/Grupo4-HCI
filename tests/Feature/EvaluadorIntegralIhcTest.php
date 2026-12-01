@@ -230,4 +230,50 @@ class EvaluadorIntegralIhcTest extends TestCase
             ->assertOk()
             ->assertHeader('Content-Type', 'text/csv; charset=UTF-8');
     }
+
+    public function test_detecta_aplicacion_spa_y_permite_evaluar_html_renderizado_autenticado()
+    {
+        $user = User::factory()->create(['role' => 'evaluator']);
+        $this->actingAs($user);
+
+        // 1. Simular un cascarón SPA vacío (como React/Angular/Vue)
+        Http::fake([
+            'https://autosolucion-demo.herokuapp.com/*' => Http::response(
+                '<!doctype html><html lang="es"><head><title>IA AutoSolución</title></head><body><div id="root"></div><script src="/app.js"></script></body></html>',
+                200,
+                ['Content-Type' => 'text/html']
+            ),
+        ]);
+
+        $spaRes = $this->postJson(route('evaluador.sugerir-plan'), [
+            'url_evaluada' => 'https://autosolucion-demo.herokuapp.com/inicio',
+        ])->assertOk();
+
+        $this->assertTrue($spaRes->json('resumen_url.is_spa_shell'));
+        $this->assertNotEmpty($spaRes->json('resumen_url.spa_notice'));
+
+        // 2. Enviar HTML renderizado de la pantalla interna tras iniciar sesión
+        $renderedHtml = '<!doctype html><html lang="es"><head><title>IA AutoSolución - Panel Mecánica</title></head>'
+            . '<body><header><nav><a href="/inicio">Inicio</a><a href="/diagnostico">Diagnóstico IA</a><a href="/citas">Agendar Cita</a></nav></header>'
+            . '<main><h1>Panel de Diagnóstico Mecánico</h1><img src="/motor.png"><form><input type="text" name="placa"><button type="submit">Consultar</button></form></main></body></html>';
+
+        $this->post(route('evaluador.store'), [
+            'modo_evaluacion' => 'rapido',
+            'url_evaluada' => 'https://autosolucion-demo.herokuapp.com/inicio',
+            'titulo' => 'Evaluación Pantalla Interna IA AutoSolución',
+            'html_renderizado' => $renderedHtml,
+            'generar_prototipo' => 1,
+        ])->assertRedirect();
+
+        $eval = EvaluacionInterfaz::latest('id')->firstOrFail();
+        $this->assertEquals('html_renderizado', $eval->resumen_tecnico['source_mode']);
+        $this->assertFalse($eval->resumen_tecnico['is_spa_shell']);
+        $this->assertEquals(1, $eval->resumen_tecnico['images']['without_alt']);
+        $this->assertEquals(1, $eval->resumen_tecnico['forms']['inputs_without_label']);
+        $this->assertContains('Diagnóstico IA', $eval->resumen_tecnico['navigation_items']);
+
+        $this->get(route('evaluador.show', $eval))
+            ->assertOk()
+            ->assertSee('HTML Renderizado / Pantalla Autenticada');
+    }
 }

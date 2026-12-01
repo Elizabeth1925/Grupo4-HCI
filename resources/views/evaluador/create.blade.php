@@ -30,7 +30,7 @@
 
     @php $selectedModo = old('modo_evaluacion', $prefillPrueba ? 'rapido' : 'estudio_completo'); @endphp
 
-    <form method="POST" action="{{ route('evaluador.store') }}" id="evalCreateForm">
+    <form method="POST" action="{{ route('evaluador.store') }}" id="evalCreateForm" enctype="multipart/form-data">
         @csrf
 
         <div class="row g-4 align-items-start">
@@ -69,6 +69,42 @@
                                 Pulsa <strong>Inspeccionar URL</strong> para analizar la estructura real de la página y rellenar automáticamente el título, objetivo y tareas sugeridas.
                             </div>
                             <div id="urlInspectFeedback" class="alert d-none small mt-3 mb-0"></div>
+
+                            <!-- Bloque opcional para páginas con Login o SPA (React / Angular / Vue) -->
+                            <div class="mt-3">
+                                <button type="button" class="btn btn-sm btn-outline-secondary"
+                                        data-bs-toggle="collapse" data-bs-target="#spaHtmlCaptureBox"
+                                        aria-expanded="false" aria-controls="spaHtmlCaptureBox" id="btnToggleSpaBox">
+                                    <i class="bi bi-shield-lock" aria-hidden="true"></i>
+                                    <span>¿La página requiere login o es SPA (React / Angular / Vue)? Adjuntar HTML renderizado</span>
+                                </button>
+
+                                <div class="collapse mt-3" id="spaHtmlCaptureBox">
+                                    <div class="p-3 rounded-3 border bg-light">
+                                        <div class="fw-bold small text-indigo mb-1">
+                                            <i class="bi bi-lightbulb me-1" aria-hidden="true"></i>Cómo evaluar una pantalla privada (sin entregar tu contraseña):
+                                        </div>
+                                        <ol class="small text-muted ps-3 mb-3">
+                                            <li>Abre la página en Chrome o Edge e inicia sesión con tu <strong>correo de prueba</strong>.</li>
+                                            <li>Entra a la pantalla interna que quieres evaluar y presiona <strong>F12</strong> &rarr; pestaña <strong>Elements</strong> &rarr; clic derecho en <code>&lt;html&gt;</code> &rarr; <strong>Copy &rarr; Copy outerHTML</strong> (o guarda la página con <strong>Ctrl + S</strong>).</li>
+                                            <li>Pega el código abajo <strong>o</strong> sube el archivo <code>.html</code>, y pulsa nuevamente <strong>Inspeccionar URL</strong>.</li>
+                                        </ol>
+
+                                        <div class="row g-3">
+                                            <div class="col-md-5">
+                                                <label for="html_archivo" class="form-label">Subir archivo <code>.html</code> guardado <span class="text-muted fw-normal">(Opcional)</span></label>
+                                                <input type="file" id="html_archivo" name="html_archivo" accept=".html,.htm,.txt" class="form-control form-control-sm">
+                                                <div class="form-text">Máximo 4 MB. Ideal tras guardar con Ctrl + S.</div>
+                                            </div>
+                                            <div class="col-md-7">
+                                                <label for="html_renderizado" class="form-label">O pegar HTML copiado (Copy outerHTML) <span class="text-muted fw-normal">(Opcional)</span></label>
+                                                <textarea id="html_renderizado" name="html_renderizado" rows="3" class="form-control form-control-sm font-monospace"
+                                                          placeholder="<!doctype html><html lang=&quot;es&quot;>... pega aquí el HTML de la pantalla autenticada">{{ old('html_renderizado') }}</textarea>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
                         </div>
 
                         <div>
@@ -397,13 +433,23 @@
         feedback.textContent = 'Leyendo la página web y preparando el borrador editable de Plan y Tareas...';
 
         try {
+            const formData = new FormData();
+            formData.append('url_evaluada', urlVal);
+            formData.append('contexto_usuario', document.getElementById('contexto_usuario').value || '');
+
+            const htmlPasted = document.getElementById('html_renderizado')?.value || '';
+            if (htmlPasted.trim() !== '') {
+                formData.append('html_renderizado', htmlPasted);
+            }
+            const fileInput = document.getElementById('html_archivo');
+            if (fileInput && fileInput.files && fileInput.files[0]) {
+                formData.append('html_archivo', fileInput.files[0]);
+            }
+
             const res = await fetch('{{ route('evaluador.sugerir-plan') }}', {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': csrf },
-                body: JSON.stringify({
-                    url_evaluada: urlVal,
-                    contexto_usuario: document.getElementById('contexto_usuario').value
-                })
+                headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': csrf },
+                body: formData
             });
             const data = await res.json();
             if (!res.ok) {
@@ -423,11 +469,23 @@
             }
 
             const r = data.resumen_url || {};
-            const infoExtra = r.reachable
-                ? `Página leída (HTTP ${r.http_status || 200}) · ${r.alerts_count || 0} alerta(s) técnica(s) detectada(s).`
-                : (r.error || 'Se generó el borrador con plantilla analítica.');
-            feedback.className = 'alert alert-success small mt-3 mb-0';
-            feedback.innerHTML = `<strong>¡Borrador listo!</strong> ${infoExtra} Revisa o edita las tareas en el Paso 2 antes de crear el estudio.`;
+            if (r.is_spa_shell) {
+                feedback.className = 'alert alert-warning small mt-3 mb-0';
+                feedback.innerHTML = `<strong>App dinámica (SPA) o protegida por login detectada (${r.title || 'sitio'}):</strong> ${r.spa_notice}`;
+                const spaBox = document.getElementById('spaHtmlCaptureBox');
+                if (spaBox && window.bootstrap) {
+                    bootstrap.Collapse.getOrCreateInstance(spaBox, { toggle: false }).show();
+                }
+            } else if (r.source_mode === 'html_renderizado') {
+                feedback.className = 'alert alert-success small mt-3 mb-0';
+                feedback.innerHTML = `<strong>¡HTML renderizado analizado con éxito!</strong> Se detectaron ${r.buttons_count || 0} botón(es), ${r.forms_count || 0} formulario(s) y ${r.alerts_count || 0} alerta(s) de accesibilidad/IHC. Revisa las tareas en el Paso 2.`;
+            } else {
+                const infoExtra = r.reachable
+                    ? `Página leída (HTTP ${r.http_status || 200}) · ${r.alerts_count || 0} alerta(s) técnica(s) detectada(s).`
+                    : (r.error || 'Se generó el borrador con plantilla analítica.');
+                feedback.className = 'alert alert-success small mt-3 mb-0';
+                feedback.innerHTML = `<strong>¡Borrador listo!</strong> ${infoExtra} Revisa o edita las tareas en el Paso 2 antes de crear el estudio.`;
+            }
         } catch (err) {
             feedback.className = 'alert alert-danger small mt-3 mb-0';
             feedback.textContent = 'Error de conexión al inspeccionar: ' + err.message;

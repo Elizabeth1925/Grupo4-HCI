@@ -679,10 +679,23 @@
                 <div class="card-header bg-white d-flex justify-content-between align-items-center">
                     <h2 class="h6 fw-bold mb-0"><i class="bi bi-code-square text-primary me-2" aria-hidden="true"></i>Inspección Automática del Enlace Evaluado</h2>
                     <span class="badge {{ !empty($tech['reachable']) ? 'text-bg-success' : 'text-bg-warning' }}">
-                        {{ !empty($tech['reachable']) ? 'HTML Inspeccionado (HTTP ' . ($tech['http_status'] ?? 200) . ')' : 'Modo Analítico (Sin descarga directa)' }}
+                        @if (($tech['source_mode'] ?? 'http') === 'html_renderizado')
+                            HTML Renderizado / Pantalla Autenticada
+                        @elseif (!empty($tech['is_spa_shell']))
+                            Cascarón SPA Detectado (HTTP {{ $tech['http_status'] ?? 200 }})
+                        @elseif (!empty($tech['reachable']))
+                            HTML Inspeccionado (HTTP {{ $tech['http_status'] ?? 200 }})
+                        @else
+                            Modo Analítico (Sin descarga directa)
+                        @endif
                     </span>
                 </div>
                 <div class="card-body">
+                    @if (!empty($tech['spa_notice']))
+                        <div class="alert alert-warning small">
+                            <i class="bi bi-info-circle-fill me-1" aria-hidden="true"></i>{{ $tech['spa_notice'] }}
+                        </div>
+                    @endif
                     @if (!empty($tech['error']))
                         <div class="alert alert-warning small">{{ $tech['error'] }}</div>
                     @endif

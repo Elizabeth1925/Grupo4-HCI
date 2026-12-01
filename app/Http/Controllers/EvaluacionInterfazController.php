@@ -87,19 +87,41 @@ class EvaluacionInterfazController extends Controller
         ));
     }
 
+    protected function extractRawHtml(Request $request): ?string
+    {
+        if ($request->hasFile('html_archivo') && $request->file('html_archivo')->isValid()) {
+            $contents = @file_get_contents($request->file('html_archivo')->getRealPath());
+            if (is_string($contents) && trim($contents) !== '') {
+                return mb_substr($contents, 0, 1500000);
+            }
+        }
+
+        $pasted = $request->input('html_renderizado');
+        if (is_string($pasted) && trim($pasted) !== '') {
+            return mb_substr($pasted, 0, 1500000);
+        }
+
+        return null;
+    }
+
     public function sugerirPlan(Request $request)
     {
         $validated = $request->validate([
             'url_evaluada' => ['required', 'url', 'max:500'],
             'contexto_usuario' => ['nullable', 'string', 'max:2000'],
+            'html_renderizado' => ['nullable', 'string'],
+            'html_archivo' => ['nullable', 'file', 'max:4096'],
         ], [
             'url_evaluada.required' => 'Ingresa primero un enlace válido para inspeccionar.',
             'url_evaluada.url' => 'El enlace debe comenzar con http:// o https://.',
         ]);
 
+        $rawHtml = $this->extractRawHtml($request);
+
         $draft = $this->evaluator->suggestStudyPlan(
             $validated['url_evaluada'],
-            $validated['contexto_usuario'] ?? null
+            $validated['contexto_usuario'] ?? null,
+            $rawHtml
         );
 
         return response()->json($draft);
@@ -121,6 +143,8 @@ class EvaluacionInterfazController extends Controller
             'prueba_id' => ['nullable', 'integer', 'exists:pruebas_usabilidad,id'],
             'aplicativo_id' => ['nullable', 'integer', 'exists:cat_aplicativos,id'],
             'contexto_usuario' => ['nullable', 'string', 'max:2000'],
+            'html_renderizado' => ['nullable', 'string'],
+            'html_archivo' => ['nullable', 'file', 'max:4096'],
             'generar_prototipo' => ['nullable', 'boolean'],
             'tareas_sugeridas' => ['nullable', 'array'],
             'tareas_sugeridas.*.codigo' => ['nullable', 'string', 'max:20'],
@@ -136,6 +160,7 @@ class EvaluacionInterfazController extends Controller
         ]);
 
         $modo = $validated['modo_evaluacion'] ?? 'rapido';
+        $rawHtml = $this->extractRawHtml($request);
         $generarPrototipo = $request->has('generar_prototipo')
             ? $request->boolean('generar_prototipo')
             : true;
@@ -185,7 +210,7 @@ class EvaluacionInterfazController extends Controller
                 ->values();
 
             if ($tareasInput->isEmpty()) {
-                $draft = $this->evaluator->suggestStudyPlan($validated['url_evaluada'], $validated['contexto_usuario'] ?? null);
+                $draft = $this->evaluator->suggestStudyPlan($validated['url_evaluada'], $validated['contexto_usuario'] ?? null, $rawHtml);
                 $tareasInput = collect($draft['tareas'] ?? []);
             }
 
@@ -220,7 +245,8 @@ class EvaluacionInterfazController extends Controller
             $validated['titulo'],
             $prueba,
             $validated['contexto_usuario'] ?? null,
-            $generarPrototipo
+            $generarPrototipo,
+            $rawHtml
         );
 
         $evaluacion = DB::transaction(function () use ($validated, $result, $prueba, $aplicativoId) {

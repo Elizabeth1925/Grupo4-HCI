@@ -12,13 +12,18 @@ class UrlInspectorService
     /**
      * Inspecciona una URL web de forma segura para extraer señales reales de UI/UX,
      * estructura semántica, accesibilidad POUR/WCAG y componentes interactivos.
+     * Si se provee $rawHtml (ej. pantalla autenticada o SPA renderizada desde el navegador),
+     * analiza directamente ese DOM sin necesidad de enviar contraseñas.
      */
-    public function inspect(string $url): array
+    public function inspect(string $url, ?string $rawHtml = null): array
     {
         $url = trim($url);
         $baseResult = [
             'url' => $url,
             'reachable' => false,
+            'source_mode' => 'http',
+            'is_spa_shell' => false,
+            'spa_notice' => null,
             'http_status' => null,
             'error' => null,
             'title' => null,
@@ -51,6 +56,13 @@ class UrlInspectorService
         if (!in_array($scheme, ['http', 'https'], true) || empty($host)) {
             $baseResult['error'] = 'URL inválida. Debe iniciar con http:// o https://.';
             return $baseResult;
+        }
+
+        // Si el evaluador adjuntó o pegó el HTML renderizado (ideal para páginas con login o SPA)
+        if ($rawHtml !== null && trim($rawHtml) !== '') {
+            $baseResult['source_mode'] = 'html_renderizado';
+            $baseResult['http_status'] = 200;
+            return $this->analyzeHtml($rawHtml, $baseResult);
         }
 
         // Protección básica contra SSRF en hosts locales/privados (salvo en entorno de pruebas con Http::fake)
@@ -241,6 +253,7 @@ class UrlInspectorService
         $result['media']['canvas_or_svg'] = $dom->getElementsByTagName('canvas')->length + $dom->getElementsByTagName('svg')->length;
 
         // Clean text excerpt (remove script/style)
+        $hasScript = $dom->getElementsByTagName('script')->length > 0;
         foreach (['script', 'style', 'noscript'] as $removeTag) {
             $nodes = $dom->getElementsByTagName($removeTag);
             for ($i = $nodes->length - 1; $i >= 0; $i--) {
@@ -253,6 +266,19 @@ class UrlInspectorService
         $body = $dom->getElementsByTagName('body')->item(0);
         $plain = $body ? trim(preg_replace('/\s+/', ' ', $body->textContent)) : '';
         $result['text_excerpt'] = Str::limit($plain, 1200);
+
+        // Detectar si la respuesta es un cascarón SPA (React / Angular / Vue) sin contenido renderizado
+        $isSpaShell = ($result['source_mode'] ?? 'http') === 'http'
+            && $hasScript
+            && mb_strlen($plain) < 40
+            && $result['interactive']['links_total'] === 0
+            && $result['interactive']['buttons_total'] === 0
+            && $result['headings']['total'] === 0;
+
+        $result['is_spa_shell'] = $isSpaShell;
+        if ($isSpaShell) {
+            $result['spa_notice'] = 'Esta página es una aplicación dinámica (SPA como React, Angular o Vue) o requiere inicio de sesión: el servidor entrega un cascarón vacío hasta que se ejecuta en el navegador. Para auditar sus botones, menús y formularios reales, inicia sesión en Chrome/Edge, copia el HTML renderizado (F12 → clic derecho en <html> → Copy outerHTML) o sube el archivo .html guardado.';
+        }
 
         // Automated Alerts
         $alerts = [];

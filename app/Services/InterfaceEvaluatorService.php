@@ -25,9 +25,9 @@ class InterfaceEvaluatorService
      * Inspecciona una URL y genera un borrador editable de Plan de Prueba + Tareas concretas
      * (sin guardar nada todavía, respetando human-in-the-loop).
      */
-    public function suggestStudyPlan(string $url, ?string $contexto = null): array
+    public function suggestStudyPlan(string $url, ?string $contexto = null, ?string $rawHtml = null): array
     {
-        $technical = $this->inspector->inspect($url);
+        $technical = $this->inspector->inspect($url, $rawHtml);
         $host = parse_url($url, PHP_URL_HOST) ?: $url;
         $siteName = !empty($technical['title']) ? Str::limit($technical['title'], 80) : $host;
 
@@ -61,11 +61,15 @@ class InterfaceEvaluatorService
                 'tareas' => $tareas,
                 'resumen_url' => [
                     'reachable' => (bool) ($technical['reachable'] ?? false),
+                    'source_mode' => $technical['source_mode'] ?? 'http',
+                    'is_spa_shell' => (bool) ($technical['is_spa_shell'] ?? false),
+                    'spa_notice' => $technical['spa_notice'] ?? null,
                     'http_status' => $technical['http_status'] ?? null,
                     'title' => $technical['title'] ?? null,
                     'alerts_count' => count($technical['auto_alerts'] ?? []),
                     'navigation_items' => $technical['navigation_items'] ?? [],
                     'forms_count' => (int) ($technical['forms']['forms_count'] ?? 0),
+                    'buttons_count' => (int) ($technical['interactive']['buttons_total'] ?? 0),
                     'error' => $technical['error'] ?? null,
                 ],
             ];
@@ -128,11 +132,15 @@ class InterfaceEvaluatorService
             'tareas' => $tareas,
             'resumen_url' => [
                 'reachable' => (bool) ($technical['reachable'] ?? false),
+                'source_mode' => $technical['source_mode'] ?? 'http',
+                'is_spa_shell' => (bool) ($technical['is_spa_shell'] ?? false),
+                'spa_notice' => $technical['spa_notice'] ?? null,
                 'http_status' => $technical['http_status'] ?? null,
                 'title' => $technical['title'] ?? null,
                 'alerts_count' => count($technical['auto_alerts'] ?? []),
                 'navigation_items' => $technical['navigation_items'] ?? [],
                 'forms_count' => (int) ($technical['forms']['forms_count'] ?? 0),
+                'buttons_count' => (int) ($technical['interactive']['buttons_total'] ?? 0),
                 'error' => $technical['error'] ?? null,
             ],
         ];
@@ -148,9 +156,10 @@ class InterfaceEvaluatorService
         string $titulo,
         ?PruebaUsabilidad $prueba = null,
         ?string $contextoUsuario = null,
-        bool $generarPrototipo = true
+        bool $generarPrototipo = true,
+        ?string $rawHtml = null
     ): array {
-        $technical = $this->inspector->inspect($url);
+        $technical = $this->inspector->inspect($url, $rawHtml);
         $marcos = MarcoIhc::with('criterios')->orderBy('orden')->get();
 
         // 1. Evaluar criterios (Gemini si hay API key, con respaldo determinista basado en DOM + Tareas)
