@@ -4,13 +4,16 @@
 
 @section('content')
 <div class="container">
-    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div class="page-intro-card d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3" style="border-left-color: #4F46E5;">
         <div>
-            <h1 class="h3 fw-bold mb-1" style="color: #193566;">Planes de Pruebas de Usabilidad</h1>
-            <p class="text-muted mb-0">Gestiona los planes de prueba, sus métodos de evaluación, tareas y participantes.</p>
+            <span class="section-pill mb-2"><i class="bi bi-journal-check" aria-hidden="true"></i>Paso 1 · Planificación</span>
+            <h1 class="h3 fw-bold mb-1 page-title-hci">Planes de Pruebas de Usabilidad</h1>
+            <p class="text-muted small mb-0">
+                <strong>¿Qué haces aquí?</strong> Creas el proyecto o estudio de evaluación: defines qué página o aplicativo vas a evaluar, el objetivo, la fecha y el método. Dentro de cada plan luego agregas sus <em>Tareas</em> y <em>Participantes</em>.
+            </p>
         </div>
         <a href="{{ route('pruebas.create') }}" class="btn btn-hci">
-            <i class="bi bi-plus-lg me-1"></i>Nuevo Plan de Prueba
+            <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>Nuevo Plan de Prueba
         </a>
     </div>
 

@@ -63,6 +63,49 @@
         @enderror
     </div>
 
+    <div class="col-md-6">
+        <label for="criterio_ihc_id" class="form-label fw-semibold">Principio / Método IHC Infringido <span class="text-muted fw-normal">(Opcional)</span></label>
+        <select id="criterio_ihc_id" name="criterio_ihc_id" class="form-select @error('criterio_ihc_id') is-invalid @enderror">
+            <option value="">Sin asignar a un criterio IHC...</option>
+            @foreach (($marcosIhc ?? collect()) as $marco)
+                <optgroup label="{{ $marco->nombre }}">
+                    @foreach ($marco->criterios as $crit)
+                        <option value="{{ $crit->id }}"
+                            {{ (string) old('criterio_ihc_id', $hallazgo->criterio_ihc_id ?? '') === (string) $crit->id ? 'selected' : '' }}>
+                            [{{ $crit->codigo }}] {{ $crit->nombre }}
+                        </option>
+                    @endforeach
+                </optgroup>
+            @endforeach
+        </select>
+        @error('criterio_ihc_id')
+            <div class="invalid-feedback">{{ $message }}</div>
+        @enderror
+    </div>
+
+    <div class="col-md-6">
+        <label for="impacto_accesibilidad" class="form-label fw-semibold">Impacto en Personas con Discapacidad <span class="text-muted fw-normal">(Opcional)</span></label>
+        <select id="impacto_accesibilidad" name="impacto_accesibilidad" class="form-select @error('impacto_accesibilidad') is-invalid @enderror">
+            @php
+                $impactos = [
+                    '' => 'Sin especificar',
+                    'Visual / Baja visión / Daltonismo' => 'Discapacidad Visual (ceguera, baja visión, daltonismo)',
+                    'Motriz / Teclado / Táctil' => 'Discapacidad Motriz (navegación por teclado, objetivos Fitts)',
+                    'Auditiva / Subtítulos' => 'Discapacidad Auditiva (subtítulos, alertas visuales)',
+                    'Cognitiva / Lectura fácil / Adulto mayor' => 'Discapacidad Cognitiva (dislexia, TDAH, lectura fácil)',
+                    'Todas / Inclusión universal' => 'Inclusión Universal (múltiples perfiles)',
+                ];
+                $selectedImpacto = old('impacto_accesibilidad', $hallazgo->impacto_accesibilidad ?? '');
+            @endphp
+            @foreach ($impactos as $val => $label)
+                <option value="{{ $val }}" {{ $selectedImpacto === $val ? 'selected' : '' }}>{{ $label }}</option>
+            @endforeach
+        </select>
+        @error('impacto_accesibilidad')
+            <div class="invalid-feedback">{{ $message }}</div>
+        @enderror
+    </div>
+
     <div class="col-md-9">
         <label for="problema" class="form-label fw-semibold">Descripción del Problema <span class="text-danger">*</span></label>
         <textarea id="problema" name="problema" rows="3"

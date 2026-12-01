@@ -58,8 +58,8 @@
             @endif
 
             @if ($tarea->guion_texto)
-                <div class="p-3 rounded border mb-4" style="background-color: #F4F8FC; border-left: 4px solid #2B5A96 !important;">
-                    <h2 class="h6 fw-bold mb-2" style="color: #193566;"><i class="bi bi-chat-quote me-2"></i>Guion del Moderador</h2>
+                <div class="p-3 rounded-3 border mb-4" style="background-color: #EEF2FF; border-left: 4px solid #4F46E5 !important;">
+                    <h2 class="h6 fw-bold mb-2 text-indigo"><i class="bi bi-chat-quote me-2" aria-hidden="true"></i>Guion del Moderador</h2>
                     <p class="mb-0 fst-italic">{{ $tarea->guion_texto }}</p>
                 </div>
             @endif

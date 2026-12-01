@@ -9,7 +9,7 @@
             <div class="card shadow-sm text-center p-4">
                 <div class="card-body">
                     <i class="bi bi-compass text-primary" style="font-size: 3.5rem;"></i>
-                    <h1 class="h3 fw-bold mt-3" style="color: #193566;">Página no encontrada (404)</h1>
+                    <h1 class="h3 fw-bold mt-3 page-title-hci">Página no encontrada (404)</h1>
                     <p class="text-muted mb-4">
                         El recurso o ruta que buscas no existe o fue movido.
                     </p>

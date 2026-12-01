@@ -19,18 +19,18 @@
             display: flex;
             justify-content: space-between;
             align-items: center;
-            background: #F4F8FC;
-            border: 1px solid #CBD5E1;
+            background: #EEF2FF;
+            border: 1px solid #C7D2FE;
             padding: 12px 16px;
-            border-radius: 8px;
+            border-radius: 10px;
             margin-bottom: 24px;
         }
         .btn-print {
-            background: #193566;
+            background: #4F46E5;
             color: #FFFFFF;
             border: none;
             padding: 8px 16px;
-            border-radius: 6px;
+            border-radius: 8px;
             cursor: pointer;
             font-weight: 600;
         }
@@ -38,13 +38,13 @@
             display: flex;
             justify-content: space-between;
             align-items: flex-end;
-            border-bottom: 3px solid #193566;
+            border-bottom: 3px solid #4F46E5;
             padding-bottom: 12px;
             margin-bottom: 20px;
         }
         .header-box h1 {
             margin: 0;
-            color: #193566;
+            color: #312E81;
             font-size: 20pt;
         }
         .meta {
@@ -53,20 +53,20 @@
             color: #475569;
         }
         .user-info {
-            background: #F4F8FC;
-            border-left: 4px solid #2B5A96;
+            background: #EEF2FF;
+            border-left: 4px solid #4F46E5;
             padding: 10px 14px;
             margin-bottom: 22px;
             font-size: 10pt;
         }
         .markdown-body h1, .markdown-body h2 {
-            color: #193566;
+            color: #312E81;
             border-bottom: 1px solid #E2E8F0;
             padding-bottom: 4px;
             margin-top: 22px;
         }
         .markdown-body h3 {
-            color: #2B5A96;
+            color: #4F46E5;
             margin-top: 18px;
         }
         .markdown-body table {

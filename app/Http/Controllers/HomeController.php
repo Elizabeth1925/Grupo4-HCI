@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\CatAplicativo;
 use App\Models\CatSeveridad;
+use App\Models\EvaluacionInterfaz;
 use App\Models\Hallazgo;
 use App\Models\Observacion;
 use App\Models\Participante;
@@ -52,6 +53,7 @@ class HomeController extends Controller
             'satisfaccion_promedio' => round((float) (clone $obsQuery)->avg('satisfaccion'), 2),
             'hallazgos' => $hallazgoQuery->count(),
             'aplicativos' => CatAplicativo::count(),
+            'evaluaciones_ihc' => EvaluacionInterfaz::count(),
         ];
 
         $charts = $this->buildChartsData($pruebaId);
@@ -69,6 +71,11 @@ class HomeController extends Controller
             ->take(5)
             ->get();
 
+        $evaluacionesRecientes = EvaluacionInterfaz::with(['prueba', 'user'])
+            ->latest()
+            ->take(4)
+            ->get();
+
         return view('home', compact(
             'stats',
             'charts',
@@ -76,13 +83,14 @@ class HomeController extends Controller
             'pruebasListado',
             'pruebaId',
             'pruebasRecientes',
-            'hallazgosRecientes'
+            'hallazgosRecientes',
+            'evaluacionesRecientes'
         ));
     }
 
     protected function buildChartsData(?int $pruebaId): array
     {
-        $palette = ['#2B5A96', '#D97706', '#0D9488', '#DC2626', '#6366F1', '#0284C7'];
+        $palette = ['#4F46E5', '#10B981', '#7C3AED', '#F59E0B', '#06B6D4', '#EC4899'];
         $aplicativos = CatAplicativo::orderBy('id')->get();
 
         // 1. Errores por Tarea y Aplicativo
@@ -239,5 +247,51 @@ class HomeController extends Controller
             'celdas' => $celdas,
             'porcentajes' => $porcentajes,
         ];
+    }
+
+    public function exportMatrizCsv(Request $request)
+    {
+        $pruebaId = $request->filled('prueba_id') ? (int) $request->query('prueba_id') : null;
+        $matriz = $this->buildParticipantesMatriz($pruebaId);
+
+        $nombrePlan = $matriz['prueba'] ? \Illuminate\Support\Str::slug($matriz['prueba']->nombre) : 'sin-plan';
+        $filename = 'Matriz-Participantes-Tareas-' . $nombrePlan . '-' . now()->format('Ymd') . '.csv';
+
+        return response()->streamDownload(function () use ($matriz) {
+            $out = fopen('php://output', 'w');
+            fwrite($out, "\xEF\xBB\xBF");
+
+            $headers = ['Participante', 'Perfil'];
+            foreach ($matriz['tareas'] as $t) {
+                $headers[] = $t->codigo . ' - ' . $t->nombre;
+            }
+            $headers[] = '% Éxito';
+            fputcsv($out, $headers);
+
+            foreach ($matriz['participantes'] as $p) {
+                $row = [$p->codigo, $p->perfil];
+                foreach ($matriz['tareas'] as $t) {
+                    $entries = $matriz['celdas'][$p->id][$t->id] ?? [];
+                    if (empty($entries)) {
+                        $row[] = 'Sin registro';
+                    } else {
+                        $row[] = collect($entries)->map(fn ($e) => sprintf(
+                            '%s: %s (%ss, %d err.)',
+                            $e['app'],
+                            $e['exito'],
+                            $e['tiempo'] ?? '-',
+                            $e['errores']
+                        ))->implode(' | ');
+                    }
+                }
+                $pct = $matriz['porcentajes'][$p->id] ?? null;
+                $row[] = $pct !== null ? ($pct . '%') : 'Sin datos';
+                fputcsv($out, $row);
+            }
+
+            fclose($out);
+        }, $filename, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+        ]);
     }
 }

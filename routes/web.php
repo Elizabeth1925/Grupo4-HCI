@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\UserManagementController;
 use App\Http\Controllers\AiController;
 use App\Http\Controllers\CatalogoController;
+use App\Http\Controllers\EvaluacionInterfazController;
 use App\Http\Controllers\HallazgoController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\ObservacionController;
@@ -27,6 +28,7 @@ Auth::routes();
 
 Route::middleware(['auth'])->group(function () {
     Route::get('/home', [HomeController::class, 'index'])->name('home');
+    Route::get('/home/matriz-csv', [HomeController::class, 'exportMatrizCsv'])->name('home.matriz-csv');
 
     // Catálogos del sistema
     Route::get('/catalogos', [CatalogoController::class, 'index'])->name('catalogos.index');
@@ -73,6 +75,20 @@ Route::middleware(['auth'])->group(function () {
     Route::post('/ai-assistant/backlog/export-md', [AiController::class, 'exportMarkdown'])->name('ai.backlog.export-md');
     Route::post('/ai-assistant/backlog/preview-pdf', [AiController::class, 'previewPdf'])->name('ai.backlog.preview-pdf');
     Route::post('/ai-assistant/backlog/monday', [AiController::class, 'publishMonday'])->name('ai.backlog.monday');
+
+    // Evaluador Integral IHC (URL + 8 Marcos IHC + Inclusión Discapacidades + Prototipo IA)
+    Route::get('/evaluador', [EvaluacionInterfazController::class, 'index'])->name('evaluador.index');
+    Route::get('/evaluador/crear', [EvaluacionInterfazController::class, 'create'])->name('evaluador.create');
+    Route::post('/evaluador/sugerir-plan', [EvaluacionInterfazController::class, 'sugerirPlan'])->name('evaluador.sugerir-plan');
+    Route::post('/evaluador', [EvaluacionInterfazController::class, 'store'])->name('evaluador.store');
+    Route::get('/evaluador/{evaluacion}', [EvaluacionInterfazController::class, 'show'])->name('evaluador.show');
+    Route::patch('/evaluador/{evaluacion}/criterios', [EvaluacionInterfazController::class, 'updateCriterios'])->name('evaluador.criterios.update');
+    Route::post('/evaluador/{evaluacion}/prototipo', [EvaluacionInterfazController::class, 'generatePrototipo'])->name('evaluador.prototipo.generate');
+    Route::get('/evaluador/{evaluacion}/prototipo/descargar', [EvaluacionInterfazController::class, 'downloadPrototipo'])->name('evaluador.prototipo.download');
+    Route::post('/evaluador/{evaluacion}/sincronizar-hallazgos', [EvaluacionInterfazController::class, 'syncHallazgos'])->name('evaluador.hallazgos.sync');
+    Route::get('/evaluador/{evaluacion}/reporte', [EvaluacionInterfazController::class, 'reporte'])->name('evaluador.reporte');
+    Route::get('/evaluador/{evaluacion}/exportar-csv', [EvaluacionInterfazController::class, 'exportCsv'])->name('evaluador.exportar-csv');
+    Route::delete('/evaluador/{evaluacion}', [EvaluacionInterfazController::class, 'destroy'])->name('evaluador.destroy');
 
     // Sprint 5: Módulo de Administración (solo rol admin)
     Route::middleware(['admin'])->prefix('admin')->name('admin.')->group(function () {

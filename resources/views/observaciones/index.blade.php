@@ -4,13 +4,16 @@
 
 @section('content')
 <div class="container">
-    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div class="page-intro-card d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3" style="border-left-color: #F59E0B;">
         <div>
-            <h1 class="h3 fw-bold mb-1" style="color: #193566;">Observaciones y Métricas por Sesión</h1>
-            <p class="text-muted mb-0">Registra eficacia, eficiencia, satisfacción, tiempo, errores y notas cualitativas de cada sesión.</p>
+            <span class="section-pill bg-amber-soft mb-2"><i class="bi bi-clipboard2-data" aria-hidden="true"></i>Paso 2 · Ejecución</span>
+            <h1 class="h3 fw-bold mb-1 page-title-hci">Observaciones y Métricas por Sesión</h1>
+            <p class="text-muted small mb-0">
+                <strong>¿Qué haces aquí?</strong> Anotas los resultados medibles de cada sesión: si el usuario completó la tarea (con o sin ayuda), cuántos segundos tardó, cuántos errores cometió, su satisfacción (1–5) y puedes convertir el problema en un <em>Hallazgo</em> en 1 clic.
+            </p>
         </div>
         <a href="{{ route('observaciones.create') }}" class="btn btn-hci">
-            <i class="bi bi-clipboard-plus me-1"></i>Nueva Observación
+            <i class="bi bi-clipboard-plus me-1" aria-hidden="true"></i>Nueva Observación
         </a>
     </div>
 
@@ -20,7 +23,7 @@
             <div class="card shadow-sm kpi-card">
                 <div class="card-body py-2 px-3">
                     <div class="small text-muted">Observaciones</div>
-                    <div class="h4 fw-bold mb-0" style="color: #193566;">{{ $resumen['total'] }}</div>
+                    <div class="h4 fw-bold mb-0 text-indigo">{{ $resumen['total'] }}</div>
                 </div>
             </div>
         </div>
