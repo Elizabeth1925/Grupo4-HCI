@@ -54,11 +54,15 @@
                                     <input type="url" id="url_evaluada" name="url_evaluada"
                                            value="{{ old('url_evaluada', $prefillUrl) }}"
                                            class="form-control @error('url_evaluada') is-invalid @enderror"
-                                           placeholder="https://ejemplo.edu.ec/portal" required>
+                                           placeholder="https://autosolucion-mecanica-a8194d62bbbf.herokuapp.com/inicio" required>
                                     @error('url_evaluada')
                                         <div class="invalid-feedback">{{ $message }}</div>
                                     @enderror
                                 </div>
+                                <button type="button" id="btnOpenSiteLogin" class="btn btn-outline-primary flex-shrink-0 px-3" style="min-height: 44px;" title="Abre la página en una pestaña para iniciar sesión con tu correo de prueba">
+                                    <i class="bi bi-box-arrow-up-right" aria-hidden="true"></i>
+                                    <span>Abrir sitio (Login)</span>
+                                </button>
                                 <button type="button" id="btnSugerirPlan" class="btn btn-emerald flex-shrink-0 px-3" style="min-height: 44px;">
                                     <span class="spinner-border spinner-border-sm d-none" id="sugerirSpinner" role="status" aria-hidden="true"></span>
                                     <i class="bi bi-search" aria-hidden="true"></i>
@@ -66,42 +70,93 @@
                                 </button>
                             </div>
                             <div class="form-text">
-                                Pulsa <strong>Inspeccionar URL</strong> para analizar la estructura real de la página y rellenar automáticamente el título, objetivo y tareas sugeridas.
+                                Si el sitio requiere iniciar sesión con correo y contraseña, pulsa <strong>Abrir sitio (Login)</strong>, ingresa con tu cuenta de prueba y captura abajo las pantallas que desees evaluar.
                             </div>
                             <div id="urlInspectFeedback" class="alert d-none small mt-3 mb-0"></div>
 
-                            <!-- Bloque opcional para páginas con Login o SPA (React / Angular / Vue) -->
+                            <!-- Estudio de Captura Multi-Pantalla (Para páginas con Login / SPA) -->
                             <div class="mt-3">
-                                <button type="button" class="btn btn-sm btn-outline-secondary"
+                                <button type="button" class="btn btn-sm btn-outline-primary fw-semibold"
                                         data-bs-toggle="collapse" data-bs-target="#spaHtmlCaptureBox"
                                         aria-expanded="false" aria-controls="spaHtmlCaptureBox" id="btnToggleSpaBox">
-                                    <i class="bi bi-shield-lock" aria-hidden="true"></i>
-                                    <span>¿La página requiere login o es SPA (React / Angular / Vue)? Adjuntar HTML renderizado</span>
+                                    <i class="bi bi-window-stack" aria-hidden="true"></i>
+                                    <span>Capturar pantallas internas (Login / SPA) para evaluar y ver Antes vs. Después</span>
+                                    <span class="badge bg-indigo-soft ms-1" id="capturedScreensBadge">0 pantallas</span>
                                 </button>
 
                                 <div class="collapse mt-3" id="spaHtmlCaptureBox">
-                                    <div class="p-3 rounded-3 border bg-light">
-                                        <div class="fw-bold small text-indigo mb-1">
-                                            <i class="bi bi-lightbulb me-1" aria-hidden="true"></i>Cómo evaluar una pantalla privada (sin entregar tu contraseña):
-                                        </div>
-                                        <ol class="small text-muted ps-3 mb-3">
-                                            <li>Abre la página en Chrome o Edge e inicia sesión con tu <strong>correo de prueba</strong>.</li>
-                                            <li>Entra a la pantalla interna que quieres evaluar y presiona <strong>F12</strong> &rarr; pestaña <strong>Elements</strong> &rarr; clic derecho en <code>&lt;html&gt;</code> &rarr; <strong>Copy &rarr; Copy outerHTML</strong> (o guarda la página con <strong>Ctrl + S</strong>).</li>
-                                            <li>Pega el código abajo <strong>o</strong> sube el archivo <code>.html</code>, y pulsa nuevamente <strong>Inspeccionar URL</strong>.</li>
-                                        </ol>
-
-                                        <div class="row g-3">
+                                    <div class="p-3 p-md-4 rounded-4 border bg-light">
+                                        <!-- Alcance: Solo principales vs Todas -->
+                                        <div class="row g-3 align-items-center mb-3 pb-3 border-bottom">
                                             <div class="col-md-5">
-                                                <label for="html_archivo" class="form-label">Subir archivo <code>.html</code> guardado <span class="text-muted fw-normal">(Opcional)</span></label>
-                                                <input type="file" id="html_archivo" name="html_archivo" accept=".html,.htm,.txt" class="form-control form-control-sm">
-                                                <div class="form-text">Máximo 4 MB. Ideal tras guardar con Ctrl + S.</div>
+                                                <div class="fw-bold small text-dark mb-1">¿Qué pantallas quieres evaluar?</div>
+                                                <div class="small text-muted">Elige si auditar solo las pantallas clave o todo el recorrido del sistema.</div>
                                             </div>
                                             <div class="col-md-7">
-                                                <label for="html_renderizado" class="form-label">O pegar HTML copiado (Copy outerHTML) <span class="text-muted fw-normal">(Opcional)</span></label>
-                                                <textarea id="html_renderizado" name="html_renderizado" rows="3" class="form-control form-control-sm font-monospace"
-                                                          placeholder="<!doctype html><html lang=&quot;es&quot;>... pega aquí el HTML de la pantalla autenticada">{{ old('html_renderizado') }}</textarea>
+                                                <div class="d-flex flex-wrap gap-2">
+                                                    <input type="radio" class="btn-check" name="alcance_evaluacion" id="alcance_principales" value="principales" checked>
+                                                    <label class="btn btn-sm btn-outline-primary" for="alcance_principales">
+                                                        <i class="bi bi-star me-1" aria-hidden="true"></i>Solo pantallas principales (2–4)
+                                                    </label>
+                                                    <input type="radio" class="btn-check" name="alcance_evaluacion" id="alcance_todas" value="todas">
+                                                    <label class="btn btn-sm btn-outline-primary" for="alcance_todas">
+                                                        <i class="bi bi-collection me-1" aria-hidden="true"></i>Todas las pantallas (hasta 12)
+                                                    </label>
+                                                </div>
                                             </div>
                                         </div>
+
+                                        <!-- Capturador 1-Clic (Bookmarklet inmune a CSP) -->
+                                        <div class="p-3 rounded-3 bg-white border mb-3">
+                                            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                                                <div class="fw-bold small text-indigo">
+                                                    <i class="bi bi-lightning-charge-fill me-1" aria-hidden="true"></i>Forma más rápida (1 clic sin abrir F12): Botón Capturador
+                                                </div>
+                                                <a id="uxlabBookmarklet" href="#"
+                                                   class="btn btn-sm btn-hci"
+                                                   title="Arrastra este botón a tu barra de marcadores (favoritos)"
+                                                   onclick="event.preventDefault(); alert('Arrastra este botón morado hacia tu barra de marcadores (Ctrl+Shift+B para mostrarla). Luego haz clic en él cuando estés dentro de la página a evaluar.');">
+                                                    <i class="bi bi-camera" aria-hidden="true"></i>Capturar para UXLab
+                                                </a>
+                                            </div>
+                                            <ol class="small text-muted ps-3 mb-2">
+                                                <li>Arrastra el botón morado <strong>Capturar para UXLab</strong> a tu barra de marcadores (solo la primera vez; pulsa <code>Ctrl+Shift+B</code> si no ves la barra).</li>
+                                                <li>Entra al sitio con <strong>Abrir sitio (Login)</strong> e inicia sesión con tu correo de prueba.</li>
+                                                <li>En cada pantalla que quieras evaluar, haz 1 clic en <strong>Capturar para UXLab</strong> en tus marcadores, vuelve aquí y pulsa <strong>Pegar pantalla capturada</strong>.</li>
+                                                <li><em>Extra para Antes vs. Después visual exacto:</em> en cada tarjeta puedes presionar <strong>Win + Shift + S</strong> y pegar la captura con <strong>Ctrl + V</strong>.</li>
+                                            </ol>
+                                            <div class="d-flex flex-wrap gap-2">
+                                                <button type="button" id="btnPasteCapturedScreen" class="btn btn-sm btn-emerald">
+                                                    <i class="bi bi-clipboard-check" aria-hidden="true"></i>Pegar pantalla capturada (Portapapeles)
+                                                </button>
+                                                <button type="button" id="btnAddManualScreen" class="btn btn-sm btn-outline-primary">
+                                                    <i class="bi bi-plus-lg" aria-hidden="true"></i>Agregar pantalla manualmente
+                                                </button>
+                                            </div>
+                                            <div id="captureStatusMsg" class="small mt-2 d-none"></div>
+                                        </div>
+
+                                        <!-- Galería de Pantallas Capturadas -->
+                                        <div id="capturedScreensList" class="d-flex flex-column gap-3"></div>
+                                        <div id="capturedScreensEmpty" class="text-center py-3 small text-muted border border-dashed rounded-3 bg-white">
+                                            Aún no has capturado pantallas internas. Usa <strong>Pegar pantalla capturada</strong> o <strong>Agregar pantalla manualmente</strong> (ej. Login, Inicio, Diagnóstico).
+                                        </div>
+
+                                        <!-- Compatibilidad rápida de 1 solo HTML opcional -->
+                                        <details class="mt-3 small">
+                                            <summary class="text-muted fw-semibold" style="cursor:pointer;">Opción clásica: adjuntar un solo archivo .html o pegar código directo</summary>
+                                            <div class="row g-3 mt-1">
+                                                <div class="col-md-5">
+                                                    <label for="html_archivo" class="form-label">Archivo <code>.html</code></label>
+                                                    <input type="file" id="html_archivo" name="html_archivo" accept=".html,.htm,.txt" class="form-control form-control-sm">
+                                                </div>
+                                                <div class="col-md-7">
+                                                    <label for="html_renderizado" class="form-label">HTML pegado (F12 &rarr; Copy outerHTML)</label>
+                                                    <textarea id="html_renderizado" name="html_renderizado" rows="2" class="form-control form-control-sm font-monospace"
+                                                              placeholder="<!doctype html>...">{{ old('html_renderizado') }}</textarea>
+                                                </div>
+                                            </div>
+                                        </details>
                                     </div>
                                 </div>
                             </div>
@@ -335,6 +390,177 @@
     const feedback = document.getElementById('urlInspectFeedback');
 
     let taskIndex = 0;
+    let screenIndex = 0;
+
+    // Configurar Bookmarklet 1-clic (copia JSON {__uxlab, url, title, html} al portapapeles, 100% inmune a CSP)
+    const bookmarkletLink = document.getElementById('uxlabBookmarklet');
+    if (bookmarkletLink) {
+        const bmCode = "javascript:(function(){try{var p=JSON.stringify({__uxlab:1,url:location.href,title:document.title||location.pathname,html:'<!doctype html>'+document.documentElement.outerHTML});navigator.clipboard.writeText(p).then(function(){alert('Pantalla capturada ('+(document.title||location.pathname)+'). Vuelve a UXLab HCI y pulsa \"Pegar pantalla capturada\".');}).catch(function(){prompt('Copia este código (Ctrl+C) y pégalo en UXLab:',p);});}catch(e){alert('No se pudo capturar: '+e.message);}})();";
+        bookmarkletLink.setAttribute('href', bmCode);
+    }
+
+    // Botón Abrir Sitio (Login)
+    document.getElementById('btnOpenSiteLogin')?.addEventListener('click', function () {
+        const u = document.getElementById('url_evaluada').value.trim();
+        if (!u) {
+            alert('Pega primero el enlace de la página a evaluar.');
+            return;
+        }
+        window.open(u, '_blank', 'noopener');
+        const spaBox = document.getElementById('spaHtmlCaptureBox');
+        if (spaBox && window.bootstrap) {
+            bootstrap.Collapse.getOrCreateInstance(spaBox, { toggle: false }).show();
+        }
+    });
+
+    const screensList = document.getElementById('capturedScreensList');
+    const screensEmpty = document.getElementById('capturedScreensEmpty');
+    const screensBadge = document.getElementById('capturedScreensBadge');
+    const captureStatus = document.getElementById('captureStatusMsg');
+
+    function updateScreensCounter() {
+        const count = screensList.querySelectorAll('.captured-screen-card').length;
+        if (screensBadge) screensBadge.textContent = count === 1 ? '1 pantalla' : count + ' pantallas';
+        if (screensEmpty) screensEmpty.classList.toggle('d-none', count > 0);
+    }
+
+    function showCaptureMsg(text, cls) {
+        if (!captureStatus) return;
+        captureStatus.className = 'small mt-2 alert py-2 px-3 mb-0 alert-' + cls;
+        captureStatus.textContent = text;
+    }
+
+    function addScreenCard(data = {}) {
+        const idx = screenIndex++;
+        const num = screensList.querySelectorAll('.captured-screen-card').length + 1;
+        const baseUrl = document.getElementById('url_evaluada').value.trim();
+        const card = document.createElement('div');
+        card.className = 'card border bg-white captured-screen-card';
+        const hasHtml = Boolean(data.html && data.html.trim().length > 0);
+
+        card.innerHTML = `
+            <div class="card-body p-3">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="badge bg-indigo-soft">Pantalla #${num}</span>
+                        ${hasHtml ? '<span class="badge bg-emerald-soft"><i class="bi bi-code-slash me-1"></i>HTML real capturado</span>' : '<span class="badge text-bg-light border">HTML opcional</span>'}
+                    </div>
+                    <button type="button" class="btn btn-sm btn-outline-danger remove-screen-btn" title="Quitar pantalla">
+                        <i class="bi bi-trash" aria-hidden="true"></i>
+                    </button>
+                </div>
+                <div class="row g-2 mb-2">
+                    <div class="col-md-5">
+                        <label class="form-label">Nombre de la pantalla</label>
+                        <input type="text" name="pantallas[${idx}][nombre]" class="form-control form-control-sm" value="${escapeAttr(data.nombre || ('Pantalla ' + num))}" placeholder="Ej. Login, Inicio, Diagnóstico">
+                    </div>
+                    <div class="col-md-7">
+                        <label class="form-label">URL de esta pantalla</label>
+                        <input type="url" name="pantallas[${idx}][url]" class="form-control form-control-sm" value="${escapeAttr(data.url || baseUrl)}" placeholder="https://...">
+                    </div>
+                </div>
+                <div class="row g-2 align-items-start">
+                    <div class="col-md-6">
+                        <label class="form-label">Captura visual para "Antes vs. Después"</label>
+                        <div class="paste-screenshot-zone p-2 border rounded-3 bg-light text-center small text-muted" tabindex="0" style="cursor:pointer;">
+                            <div class="paste-prompt">
+                                <i class="bi bi-image text-indigo me-1"></i>Haz clic aquí y presiona <strong>Ctrl + V</strong> (Win+Shift+S)
+                            </div>
+                            <img class="img-fluid rounded mt-2 d-none screenshot-preview" style="max-height:140px;" alt="Vista previa de captura">
+                        </div>
+                        <input type="hidden" name="pantallas[${idx}][screenshot_data]" class="screenshot-data-input">
+                        <input type="file" name="pantallas[${idx}][screenshot_file]" accept="image/png,image/jpeg,image/webp" class="form-control form-control-sm mt-2">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">HTML de esta pantalla (para auditoría DOM/POUR)</label>
+                        <textarea name="pantallas[${idx}][html]" rows="2" class="form-control form-control-sm font-monospace screen-html-area" placeholder="Se llena solo con el Bookmarklet, o sube .html abajo">${escapeAttr(data.html || '')}</textarea>
+                        <input type="file" name="pantallas[${idx}][html_file]" accept=".html,.htm,.txt" class="form-control form-control-sm mt-2">
+                    </div>
+                    <div class="col-12">
+                        <input type="text" name="pantallas[${idx}][notas]" class="form-control form-control-sm" value="${escapeAttr(data.notas || '')}" placeholder="Nota breve opcional: qué hace el usuario o qué problema viste en esta pantalla...">
+                    </div>
+                </div>
+            </div>
+        `;
+
+        // Pegar imagen con Ctrl + V sobre la zona
+        const pasteZone = card.querySelector('.paste-screenshot-zone');
+        const previewImg = card.querySelector('.screenshot-preview');
+        const hiddenInput = card.querySelector('.screenshot-data-input');
+        const fileInput = card.querySelector('input[type="file"][accept^="image"]');
+
+        pasteZone.addEventListener('paste', function (e) {
+            const items = (e.clipboardData || window.clipboardData)?.items || [];
+            for (const item of items) {
+                if (item.type && item.type.startsWith('image/')) {
+                    const blob = item.getAsFile();
+                    const reader = new FileReader();
+                    reader.onload = function (ev) {
+                        hiddenInput.value = ev.target.result;
+                        previewImg.src = ev.target.result;
+                        previewImg.classList.remove('d-none');
+                    };
+                    reader.readAsDataURL(blob);
+                    e.preventDefault();
+                    return;
+                }
+            }
+        });
+
+        fileInput.addEventListener('change', function () {
+            if (this.files && this.files[0]) {
+                const reader = new FileReader();
+                reader.onload = function (ev) {
+                    previewImg.src = ev.target.result;
+                    previewImg.classList.remove('d-none');
+                };
+                reader.readAsDataURL(this.files[0]);
+            }
+        });
+
+        card.querySelector('.remove-screen-btn').addEventListener('click', () => {
+            card.remove();
+            updateScreensCounter();
+        });
+
+        screensList.appendChild(card);
+        updateScreensCounter();
+    }
+
+    document.getElementById('btnAddManualScreen')?.addEventListener('click', () => addScreenCard({}));
+
+    document.getElementById('btnPasteCapturedScreen')?.addEventListener('click', async function () {
+        try {
+            const clip = await navigator.clipboard.readText();
+            if (!clip || !clip.trim()) {
+                showCaptureMsg('El portapapeles está vacío. Primero haz clic en "Capturar para UXLab" dentro de la página a evaluar.', 'warning');
+                return;
+            }
+            let parsed = null;
+            try { parsed = JSON.parse(clip); } catch (e) {}
+
+            if (parsed && parsed.__uxlab && parsed.html) {
+                const cleanTitle = (parsed.title || '').trim() || (parsed.url ? new URL(parsed.url).pathname : 'Pantalla');
+                addScreenCard({
+                    nombre: cleanTitle,
+                    url: parsed.url || document.getElementById('url_evaluada').value.trim(),
+                    html: parsed.html
+                });
+                showCaptureMsg('¡Pantalla "' + cleanTitle + '" agregada con su HTML real! Puedes capturar más o pulsar "Inspeccionar URL".', 'success');
+            } else if (clip.toLowerCase().includes('<html') || clip.toLowerCase().includes('<body')) {
+                addScreenCard({
+                    nombre: 'Pantalla capturada #' + (screensList.querySelectorAll('.captured-screen-card').length + 1),
+                    url: document.getElementById('url_evaluada').value.trim(),
+                    html: clip
+                });
+                showCaptureMsg('HTML pegado y agregado como nueva pantalla.', 'success');
+            } else {
+                showCaptureMsg('El contenido del portapapeles no es una captura de UXLab ni HTML. Usa el botón "Capturar para UXLab" en tus marcadores o F12 → Copy outerHTML.', 'warning');
+            }
+        } catch (err) {
+            showCaptureMsg('Tu navegador pidió permiso para leer el portapapeles o lo bloqueó. Usa "Agregar pantalla manualmente" y pega con Ctrl + V.', 'warning');
+        }
+    });
 
     function updateTaskCounter() {
         const count = tasksContainer.querySelectorAll('.task-draft-row').length;
@@ -437,7 +663,16 @@
             formData.append('url_evaluada', urlVal);
             formData.append('contexto_usuario', document.getElementById('contexto_usuario').value || '');
 
-            const htmlPasted = document.getElementById('html_renderizado')?.value || '';
+            let htmlPasted = document.getElementById('html_renderizado')?.value || '';
+            if (htmlPasted.trim() === '') {
+                // Si el usuario capturó pantallas en el estudio multi-pantalla, usar el primer HTML capturado para sugerir tareas
+                const firstScreenHtml = Array.from(document.querySelectorAll('.screen-html-area'))
+                    .map(el => el.value.trim())
+                    .find(v => v.length > 0);
+                if (firstScreenHtml) {
+                    htmlPasted = firstScreenHtml;
+                }
+            }
             if (htmlPasted.trim() !== '') {
                 formData.append('html_renderizado', htmlPasted);
             }

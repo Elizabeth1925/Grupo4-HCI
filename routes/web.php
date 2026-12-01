@@ -79,6 +79,9 @@ Route::middleware(['auth'])->group(function () {
     // Evaluador Integral IHC (URL + 8 Marcos IHC + Inclusión Discapacidades + Prototipo IA)
     Route::get('/evaluador', [EvaluacionInterfazController::class, 'index'])->name('evaluador.index');
     Route::get('/evaluador/crear', [EvaluacionInterfazController::class, 'create'])->name('evaluador.create');
+    Route::get('/evaluador/captura-imagen/{filename}', [EvaluacionInterfazController::class, 'mostrarCaptura'])
+        ->where('filename', '[A-Za-z0-9._-]+')
+        ->name('evaluador.captura-imagen');
     Route::post('/evaluador/sugerir-plan', [EvaluacionInterfazController::class, 'sugerirPlan'])->name('evaluador.sugerir-plan');
     Route::post('/evaluador', [EvaluacionInterfazController::class, 'store'])->name('evaluador.store');
     Route::get('/evaluador/{evaluacion}', [EvaluacionInterfazController::class, 'show'])->name('evaluador.show');
